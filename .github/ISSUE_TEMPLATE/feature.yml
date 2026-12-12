@@ -1,0 +1,19 @@
+name: Feature or evaluation case
+description: Propose a useful workflow or a small synthetic example.
+title: "[Proposal] "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What decision are you trying to make?
+      description: Explain the current workflow and where it falls short. Use fictional data only.
+    validations:
+      required: true
+  - type: textarea
+    id: test
+    attributes:
+      label: What result would show this works?
+      description: A small example, expected outcome or test command is helpful.
+    validations:
+      required: true

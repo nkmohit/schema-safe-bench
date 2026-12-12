@@ -1,6 +1,6 @@
 # Security Policy
 
-SchemaSafeBench executes generated SQL only against explicitly configured public benchmark databases. Its validator is a research guardrail, not a production security boundary.
+SchemaSafeBench executes generated SQL only against explicitly configured public benchmark or controlled test databases. Its validator is a research guardrail, not a production security boundary.
 
 ## Report a vulnerability
 

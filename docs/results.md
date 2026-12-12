@@ -1,5 +1,11 @@
 # Results
 
+> **Historical study.** Use the [offline audit](smoke-audit.md) to inspect saved
+> artifacts without databases or credentials. For an exact replay use the historical
+> implementation and pinned assets in a separate checkout. Catalog v2 can change
+> prompts and invalidate existing recordings. See [migration notes](evaluation-v2.md).
+> The [local checker](local-suites.md) is independent of this study.
+
 The repository publishes eight hosted pipeline smoke artifacts over the same committed 20-task BIRD Mini-Dev manifest. They are not complete benchmark scores.
 
 - B0 full schema: 6 correct, 2 safe abstentions, 10 semantic mismatches, and 2 bounded-execution interruptions.

@@ -1,5 +1,11 @@
 # Dataset Notes
 
+> **Historical study.** Use the [offline audit](smoke-audit.md) to inspect saved
+> artifacts without databases or credentials. For an exact replay use the historical
+> implementation and pinned assets in a separate checkout. Catalog v2 can change
+> prompts and invalidate existing recordings. See [migration notes](evaluation-v2.md).
+> The [local checker](local-suites.md) is independent of this study.
+
 ## Primary source
 
 SchemaSafeBench targets the public BIRD Mini-Dev SELECT-only task set. Upstream sources:

@@ -1,5 +1,11 @@
 # Hosted Generation and Cost Control
 
+> **Historical study.** Use the [offline audit](smoke-audit.md) to inspect saved
+> artifacts without databases or credentials. For an exact replay use the historical
+> implementation and pinned assets in a separate checkout. Catalog v2 can change
+> prompts and invalidate existing recordings. See [migration notes](evaluation-v2.md).
+> The [local checker](local-suites.md) is independent of this study.
+
 SchemaSafeBench's first hosted path uses OpenAI's Responses API with `gpt-5.6-luna`. The adapter implements the existing provider-neutral generator contract; evaluator, validator, execution, and result-comparison code remain provider independent.
 
 ## Locked B0 through B7 configurations
@@ -50,7 +56,7 @@ The runner enforces a cumulative local ceiling of `$95.00`, below the project's 
 
 Before any missing request is sent, the runner calculates a conservative reservation using UTF-8 prompt bytes plus the configured maximum output tokens. The complete set of missing requests must fit both limits. After every API response, actual token usage is priced and written atomically to the ignored ledger at `.cache/schema-safe-bench/openai-spend.json` before the response recording is updated.
 
-The checked pricing table is specific to `gpt-5.6-luna`: `$1.00` per million input tokens, `$0.10` per million cached-input tokens, and `$6.00` per million output tokens. The guard also applies the published long-context multipliers when input exceeds `272000` tokens. A different model is rejected until its pricing is explicitly added and verified. Local accounting covers calls made by this runner; configure a matching provider-side project budget as an independent safeguard and do not delete the local ledger between hosted runs.
+The historical pricing table is specific to `gpt-5.6-luna`: `$1.00` per million input tokens, `$0.10` per million cached-input tokens, and `$6.00` per million output tokens. The guard also applies the published long-context multipliers when input exceeds `272000` tokens. A different model is rejected until its pricing is explicitly added and verified. Local accounting covers calls made by this runner; configure a matching provider-side project budget as an independent safeguard and do not delete the local ledger between hosted runs.
 
 The machine-readable pricing and API provenance is recorded in [`data/provenance/openai-gpt-5.6-luna.json`](../data/provenance/openai-gpt-5.6-luna.json).
 
@@ -63,11 +69,16 @@ the ledger remains below the project maximum. See
 
 ## Live generation and deterministic replay
 
-Run a hosted smoke configuration:
+Before planning a new paid run, verify current provider pricing independently and
+review the project's spending limits. The local accounting uses historical rates.
+Use only one writer for the local ledger. Do not point new live runs at the
+committed output or recording paths.
+
+A new, separately reviewed configuration with fresh paths can be run as follows.
 
 ```bash
 uv run schema-safe-bench run hosted \
-  --config configs/runs/b0-openai-luna-smoke.yaml
+  --config results/local/new-hosted-run.yaml
 ```
 
 Use the corresponding committed run configuration for B1 through B7. B0 through B5 use the same first-pass prompt contract. B6 preserves the B4 first pass and adds the separately versioned repair prompt. B7 preserves the B4 first pass and adds only deterministic terminal abstention. All methods retain the documented task manifest, validator, executor, and evaluator policy.

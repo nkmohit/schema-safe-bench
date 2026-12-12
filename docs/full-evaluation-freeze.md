@@ -1,5 +1,11 @@
 # Full-Evaluation Protocol Freeze
 
+> **Historical study.** Use the [offline audit](smoke-audit.md) to inspect saved
+> artifacts without databases or credentials. For an exact replay use the historical
+> implementation and pinned assets in a separate checkout. Catalog v2 can change
+> prompts and invalidate existing recordings. See [migration notes](evaluation-v2.md).
+> The [local checker](local-suites.md) is independent of this study.
+
 The complete B0-B7 protocol is frozen over one population derived from the pinned BIRD
 Mini-Dev SQLite task source. This milestone authorizes no expanded hosted request.
 
@@ -85,6 +91,6 @@ env -u OPENAI_API_KEY uv run schema-safe-bench evaluation freeze \
   --config configs/evaluation/bird-minidev-b0-b7-full-freeze.yaml
 ```
 
-Exit code `2` is the expected fail-closed result while the per-run budget constraint remains.
+At the historical revision exit code `2` is the expected fail-closed result while the per-run budget constraint remains.
 The complete machine-readable readiness result is
 [`results/full-evaluation-readiness.json`](../results/full-evaluation-readiness.json).
