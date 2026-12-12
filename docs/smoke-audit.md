@@ -45,6 +45,27 @@ failed. That score difference cannot establish an effect of reranking. Reusing a
 response for identical requests isolates the context change. Sampling multiple times
 answers a different question about end-to-end variability.
 
+### Replay task 414 with the regression checker
+
+Run the [replay tests](../tests/test_saved_predictions.py) to execute the saved B3
+and B5 predictions through [`check_suite`](local-suites.md#python-api).
+
+```bash
+uv run --locked --offline pytest -q -rs --no-cov tests/test_saved_predictions.py
+```
+
+The first test builds a fictional SQLite database. Two sets of 180 cards share a
+language. The test asks about SUN alone, so its reference query returns the language
+once. B3 returns it twice and B5 returns no rows. B3 passes set equality and B5
+fails, so the checker flags a regression. Neither prediction passes bag equality.
+The test passes when the checker reports those outcomes.
+
+The second test uses the original question and reference from
+`data/raw/bird-minidev/mini_dev_sqlite.json` and a temporary copy of the
+`card_games` database from `dev_databases/` beside that file. It checks the same
+verdicts on the original data. Without the [local assets](dataset-notes.md),
+expect one pass and one skip. Neither test calls a model.
+
 ### How much schema did BM25 recover?
 
 The audit reconstructs the table and column documents from B0 and ranks them with the
