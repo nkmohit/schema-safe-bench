@@ -1,0 +1,65 @@
+# Check a SQL change from your coding agent
+
+Use [SQL Regression Check](../skills/sql-regression-check/SKILL.md) when you have
+saved predictions from two versions of a text-to-SQL application. The agent runs
+SchemaSafeBench locally, identifies lost matches and explains what to investigate.
+
+The skill is a set of instructions for an agent with a local shell. It works with
+the installed CLI or [uv](https://docs.astral.sh/uv/) and the published 0.2.1
+wheel. The first download needs network access. For offline checks, make the
+installed CLI available on the agent's `PATH` in advance.
+
+## Install in one project
+
+From a checkout of SchemaSafeBench, build the portable archive. Choose a fresh
+output filename if you already have a ZIP.
+
+```bash
+python3 scripts/package_skill.py dist/sql-regression-check.zip
+```
+
+To make the skill available to Codex in a separate project, set `project` to
+the project root. The commands create a new skill directory and leave any
+existing installation alone.
+
+```bash
+project=/path/to/your/project
+parent="$project/.agents/skills"
+target="$parent/sql-regression-check"
+test -d "$project" && mkdir -p "$parent" && mkdir "$target" &&
+  python3 -m zipfile -e dist/sql-regression-check.zip "$target"
+```
+
+Open a fresh agent session in that project and invoke `$sql-regression-check`.
+For other hosts that read Agent Skills, use the same folder in the host's skills
+directory. The ZIP contains the instructions, optional interface metadata and
+the MIT license. It carries no executable code, fixtures or credentials.
+
+## Try the workflow
+
+> Use $sql-regression-check to run the synthetic shop demo. Explain why the two
+> scores are identical and identify the lost match. Save an HTML report.
+
+Expect **3/5 on both sides**. The candidate includes refunded orders in paid
+revenue while fixing refund counting. The demo exits 0. Running the actual
+`check` command on the editable shop instead exits 1 for that lost match.
+
+For your own data, prepare a [local suite](local-suites.md) with a controlled
+SQLite snapshot. Substitute your paths in this request.
+
+> Use $sql-regression-check with evaluation/suite.yaml. Compare the saved
+> predictions in evaluation/before.json against evaluation/after.json.
+> Treat before.json as the baseline. Explain which tasks regressed, distinguish
+> duplicate warnings from real failures, and leave both input files untouched.
+
+The skill asks the agent to preserve the checker's exit status and use new output
+paths. Exit 2 means the comparison is incomplete. A clean check only establishes
+that this fixture lost no baseline matches.
+
+## Data boundaries
+
+SchemaSafeBench needs no hosted model or API key to score files. Your agent host
+has its own data policies and may send context to its provider. Use an environment
+approved for your inputs. Start with synthetic data when trying a new host.
+Review report IDs and the suite fingerprint before sharing. Keep raw SQL and
+database contents private.
