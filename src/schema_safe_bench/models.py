@@ -711,7 +711,7 @@ class PairedTaskOutcome(StrictModel):
     task_id: str
     baseline_outcome: str
     treatment_outcome: str
-    correctness_change: Literal["improved", "regressed", "unchanged"]
+    correctness_change: Literal["improved", "regressed", "unchanged", "unavailable"]
     baseline_schema_chars: int
     treatment_schema_chars: int
 
@@ -725,6 +725,9 @@ class PairedRunComparison(StrictModel):
     improved_task_ids: list[str]
     regressed_task_ids: list[str]
     unchanged_task_ids: list[str]
+    unavailable_task_ids: list[str] = Field(
+        default_factory=list, exclude_if=lambda value: not value
+    )
     paired_outcomes: list[PairedTaskOutcome]
 
 

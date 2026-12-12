@@ -1,5 +1,6 @@
 """Paired comparison of auditable benchmark traces."""
 
+import hashlib
 from collections import Counter
 from pathlib import Path
 
@@ -13,16 +14,43 @@ from schema_safe_bench.models import (
 
 
 def load_traces(path: Path) -> list[AuditTrace]:
-    traces = [
-        AuditTrace.model_validate_json(line)
-        for line in path.read_text(encoding="utf-8").splitlines()
-        if line.strip()
-    ]
+    return _parse_traces(path.read_bytes())
+
+
+def _parse_traces(source: bytes) -> list[AuditTrace]:
+    traces = [AuditTrace.model_validate_json(line) for line in source.splitlines() if line.strip()]
     if not traces:
         raise ValueError("trace file must contain at least one task")
     if len({trace.task_id for trace in traces}) != len(traces):
         raise ValueError("trace task IDs must be unique")
     return traces
+
+
+def _load_run(
+    path: Path, evidence_path: Path | None
+) -> tuple[list[AuditTrace], SchemaEvidenceReport | None]:
+    source = path.read_bytes()
+    evidence = None
+    if evidence_path is not None:
+        evidence = SchemaEvidenceReport.model_validate_json(evidence_path.read_bytes())
+        if evidence.source_trace_sha256 != hashlib.sha256(source).hexdigest():
+            raise ValueError(f"schema evidence source digest does not match {path}")
+    return _parse_traces(source), evidence
+
+
+def compare_trace_files(
+    baseline: Path,
+    treatment: Path,
+    *,
+    baseline_evidence: Path | None = None,
+    treatment_evidence: Path | None = None,
+) -> PairedRunComparison:
+    """Compare two saved runs, binding evidence to the precise trace bytes parsed."""
+    first, first_evidence = _load_run(baseline, baseline_evidence)
+    second, second_evidence = _load_run(treatment, treatment_evidence)
+    return compare_paired_runs(
+        first, second, baseline_evidence=first_evidence, treatment_evidence=second_evidence
+    )
 
 
 def _outcome(trace: AuditTrace) -> str:
@@ -63,6 +91,8 @@ def _metrics(
         or evidence.method_id != method_id
         or evidence.configuration_sha256 != configuration_sha256
         or evidence.aggregate.tasks != len(traces)
+        or len(evidence.tasks) != len(traces)
+        or {(t.task_id, t.db_id) for t in evidence.tasks} != {(t.task_id, t.db_id) for t in traces}
     ):
         raise ValueError("schema evidence report does not match its trace run")
     return ComparedRunMetrics(
@@ -102,8 +132,11 @@ def compare_paired_runs(
     baseline_evidence: SchemaEvidenceReport | None = None,
     treatment_evidence: SchemaEvidenceReport | None = None,
 ) -> PairedRunComparison:
+    """Compare parsed records. Use compare_trace_files to verify raw evidence digests."""
     baseline = {trace.task_id: trace for trace in baseline_traces}
     treatment = {trace.task_id: trace for trace in treatment_traces}
+    if len(baseline) != len(baseline_traces) or len(treatment) != len(treatment_traces):
+        raise ValueError("paired runs must contain unique task IDs")
     if set(baseline) != set(treatment):
         raise ValueError("paired runs must contain identical task IDs")
 
@@ -111,9 +144,23 @@ def compare_paired_runs(
     for task_id in sorted(baseline):
         baseline_trace = baseline[task_id]
         treatment_trace = treatment[task_id]
+        if (baseline_trace.db_id, baseline_trace.question) != (
+            treatment_trace.db_id,
+            treatment_trace.question,
+        ):
+            raise ValueError(f"database or question differs for task {task_id!r}")
+        if (
+            baseline_trace.comparison
+            and treatment_trace.comparison
+            and (baseline_trace.comparison.policy, baseline_trace.comparison.order_sensitive)
+            != (treatment_trace.comparison.policy, treatment_trace.comparison.order_sensitive)
+        ):
+            raise ValueError(f"comparison policy differs for task {task_id!r}")
         baseline_outcome = _outcome(baseline_trace)
         treatment_outcome = _outcome(treatment_trace)
-        if baseline_outcome != "correct" and treatment_outcome == "correct":
+        if "comparison_unavailable" in {baseline_outcome, treatment_outcome}:
+            change = "unavailable"
+        elif baseline_outcome != "correct" and treatment_outcome == "correct":
             change = "improved"
         elif baseline_outcome == "correct" and treatment_outcome != "correct":
             change = "regressed"
@@ -167,6 +214,9 @@ def compare_paired_runs(
         improved_task_ids=improved,
         regressed_task_ids=regressed,
         unchanged_task_ids=unchanged,
+        unavailable_task_ids=[
+            item.task_id for item in paired if item.correctness_change == "unavailable"
+        ],
         paired_outcomes=paired,
     )
 
