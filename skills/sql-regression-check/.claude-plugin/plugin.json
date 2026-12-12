@@ -1,0 +1,11 @@
+{
+  "name": "schema-safe-bench",
+  "description": "Compare saved SQL predictions against trusted SQLite answers and investigate lost matches.",
+  "version": "0.5.0",
+  "license": "MIT",
+  "homepage": "https://github.com/nkmohit/schema-safe-bench",
+  "skills": ".",
+  "author": {
+    "name": "Mohit Neerukonda"
+  }
+}
