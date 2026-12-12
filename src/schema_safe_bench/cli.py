@@ -1,12 +1,19 @@
 """Command-line entry point."""
 
 import json
+import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
+from enum import StrEnum
 from pathlib import Path
+from shlex import quote
+from tempfile import TemporaryDirectory
 from typing import Annotated
 
 import typer
 
 from schema_safe_bench.catalog import extract_catalog, write_catalog
+from schema_safe_bench.check import CheckError, check_suite
 from schema_safe_bench.datasets import (
     build_manifest,
     load_bird_tasks,
@@ -27,6 +34,7 @@ from schema_safe_bench.models import ExecutionLimits
 from schema_safe_bench.reporting import compare_trace_files, load_traces, write_run_comparison
 from schema_safe_bench.retrieval import cache_cross_encoder, cache_sentence_transformer
 from schema_safe_bench.runner import load_hosted_run_config, run_and_write, run_hosted_and_write
+from schema_safe_bench.shop import create_shop
 
 app = typer.Typer(no_args_is_help=True, help="Schema-grounded text-to-SQL evaluation.")
 dataset_app = typer.Typer(no_args_is_help=True, help="Inspect and prepare benchmark tasks.")
@@ -46,6 +54,137 @@ app.add_typer(retrieval_app, name="retrieval")
 @app.callback()
 def main() -> None:
     """Run SchemaSafeBench commands."""
+
+
+class Example(StrEnum):
+    shop = "shop"
+
+
+class FailOn(StrEnum):
+    regression = "regression"
+    never = "never"
+
+
+JsonPath = Annotated[
+    Path | None, typer.Option("--json", dir_okay=False, help="Write a new redacted JSON report.")
+]
+HtmlPath = Annotated[
+    Path | None, typer.Option("--html", dir_okay=False, help="Write a new offline HTML report.")
+]
+
+
+@contextmanager
+def _check_errors() -> Iterator[None]:
+    try:
+        yield
+    except CheckError as exc:
+        message = str(exc)
+    except FileExistsError as exc:
+        message = f"Output already exists: {exc.filename}"
+    except OSError as exc:
+        message = f"{exc.strerror}: {exc.filename}"
+    except (sqlite3.Error, UnicodeError):
+        message = "Check that the fixture is SQLite and input files are UTF-8."
+    else:
+        return
+    typer.echo(f"Error: {message}", err=True)
+    raise typer.Exit(code=2)
+
+
+def _publish_check(report: dict, json_path: Path | None, html_path: Path | None) -> None:
+    outputs: dict[Path, str] = {}
+    if json_path and html_path:
+        left, right = json_path.resolve(), html_path.resolve()
+        if left.is_relative_to(right) or right.is_relative_to(left):
+            raise CheckError("JSON and HTML reports must have separate output paths")
+    if json_path:
+        outputs[json_path] = json.dumps(report, indent=2) + "\n"
+    if html_path:
+        from schema_safe_bench.reporting.html import render_report
+
+        outputs[html_path] = render_report(report)
+    for path in outputs:
+        if path.exists() or path.is_symlink():
+            raise CheckError(f"Output already exists: {path}")
+        path.parent.mkdir(parents=True, exist_ok=True)
+    for path, content in outputs.items():
+        with path.open("x", encoding="utf-8") as stream:
+            stream.write(content)
+        typer.echo(f"Wrote {path}")
+
+    total = report["tasks"]
+    typer.echo(
+        f"{report['suite_id']}  Baseline {report['baseline_correct']}/{total}"
+        f"  Candidate {report['candidate_correct']}/{total}"
+    )
+    for case in report["cases"]:
+        typer.echo(
+            f"{case['task_id']} ({case['policy']})  {case['baseline']} -> "
+            f"{case['candidate']}  {case['change']}"
+        )
+        for stage in ("baseline", "candidate"):
+            if case[stage] == "match" and case[f"{stage}_bag_match"] is False:
+                typer.echo(
+                    f"  {stage} matches as a set but fails the duplicate-sensitive bag check."
+                )
+    typer.echo(f"Regressions: {', '.join(report['regressions']) or 'none'}")
+    typer.echo(f"Improvements: {', '.join(report['improvements']) or 'none'}")
+
+
+@app.command()
+def demo(json_path: JsonPath = None, html_path: HtmlPath = None) -> None:
+    """See a hidden regression on a synthetic SQLite shop without any downloads or API key."""
+    with _check_errors(), TemporaryDirectory() as directory:
+        root = Path(directory) / "shop"
+        create_shop(root)
+        report = check_suite(root / "suite.yaml", root / "baseline.json", root / "candidate.json")
+        _publish_check(report, json_path, html_path)
+    typer.echo("Paid revenue changed from 50 to 140 because the candidate included a refund.")
+    typer.echo("Run schema-safe-bench init --example shop to inspect and edit the fixture.")
+
+
+@app.command()
+def init(
+    example: Annotated[Example, typer.Option(help="Example suite to create.")] = Example.shop,
+    output: Annotated[Path, typer.Option(file_okay=False, help="New directory.")] = Path("shop"),
+) -> None:
+    """Create an editable SQLite fixture, suite and two prediction files."""
+    with _check_errors():
+        create_shop(output)
+    typer.echo(f"Created {example} in {output}. This example intentionally fails with exit code 1.")
+    typer.echo(
+        f"schema-safe-bench check --suite {quote(str(output / 'suite.yaml'))} "
+        f"--baseline {quote(str(output / 'baseline.json'))} "
+        f"--candidate {quote(str(output / 'candidate.json'))}"
+    )
+
+
+@app.command()
+def check(
+    suite: Annotated[
+        Path,
+        typer.Option(exists=True, dir_okay=False, help="Suite YAML with local SQLite fixture."),
+    ],
+    baseline: Annotated[
+        Path,
+        typer.Option(exists=True, dir_okay=False, help="Original task ID to SQL JSON mapping."),
+    ],
+    candidate: Annotated[
+        Path, typer.Option(exists=True, dir_okay=False, help="New task ID to SQL JSON mapping.")
+    ],
+    fail_on: Annotated[
+        FailOn,
+        typer.Option(help="Fail on any lost match or only on input errors."),
+    ] = FailOn.regression,
+    json_path: JsonPath = None,
+    html_path: HtmlPath = None,
+) -> None:
+    """Compare saved predictions offline. Exit 0 on pass, 1 on regression, 2 on unusable input."""
+    with _check_errors():
+        report = check_suite(suite, baseline, candidate)
+        _publish_check(report, json_path, html_path)
+    if report["regressions"] and fail_on == FailOn.regression:
+        raise typer.Exit(code=1)
 
 
 @app.command()

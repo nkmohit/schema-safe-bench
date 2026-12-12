@@ -18,3 +18,26 @@ from schema_safe_bench import __version__
 
 assert version("schema-safe-bench") == __version__
 PY
+
+# Prove that the same aggregate score can conceal a lost match. Run from the
+# installed wheel without a checkout, model configuration or the original assets.
+unset OPENAI_API_KEY
+schema-safe-bench demo
+schema-safe-bench init --example shop
+check=(schema-safe-bench check --suite shop/suite.yaml --baseline shop/baseline.json)
+"${check[@]}" --candidate shop/baseline.json
+status=0
+"${check[@]}" --candidate shop/candidate.json --json changes.json --html changes.html || status=$?
+test "$status" -eq 1
+python - <<'PY'
+import json
+from pathlib import Path
+
+data = json.loads(Path("changes.json").read_text())
+assert data["baseline_correct"] == data["candidate_correct"] == 3
+assert data["regressions"] == ["paid"] and data["improvements"] == ["refund"]
+assert data["suite_sha256"] in Path("changes.html").read_text()
+PY
+status=0
+"${check[@]}" --candidate missing.json || status=$?
+test "$status" -eq 2
