@@ -69,15 +69,18 @@ JSON reports locally. Editing and executing SQL require the local CLI session.
 
 ## Verify the browser workflow
 
-With Playwright for Python and a local Chrome installation, run the following
+With a local Chrome installation, run these commands with the locked browser group
 from the project root. The preview builder requires a new output path.
 
 ```bash
 uv run --locked python scripts/build_studio_preview.py results/local/studio.html
-uv run --no-project --with playwright python scripts/test_studio_browser.py \
+uv run --locked --group browser python scripts/test_worksheet_browser.py \
+  tools/task-worksheet.html --cli .venv/bin/schema-safe-bench --channel chrome
+uv run --locked --group browser python scripts/test_studio_browser.py \
   --cli .venv/bin/schema-safe-bench --preview results/local/studio.html --channel chrome
 ```
 
-The browser check uses an ephemeral synthetic shop, tests desktop and phone
-widths and rejects unexpected network requests. The default suite covers the
+The quality job runs both browser checks. They exercise desktop and phone
+widths, send the worksheet's synthetic CSV to the suite builder and reject
+unexpected network requests. The default suite covers the
 local HTTP contract and the distribution job checks the packaged page.

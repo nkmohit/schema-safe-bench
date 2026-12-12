@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Task worksheet · SchemaSafeBench Studio</title>
+<style>
+:root {
+  --ink:#192840; --muted:#566780; --line:#dfe5ee; --accent:#424ad0; --wash:#f0f1ff;
+  --good:#087954; --bad:#b32f43; --mono:ui-monospace,SFMono-Regular,Consolas,monospace;
+  color:var(--ink); background:#f5f7fb; font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+* {box-sizing:border-box}
+[hidden] {display:none!important}
+body,h1,h2,p,fieldset {margin:0}
+.wrap {max-width:1280px;padding:0 4%;margin:auto}
+header,.panel {background:white}
+header {border-bottom:1px solid var(--line)}
+header .wrap,.flex,.brand,button,.row {display:flex;align-items:center;gap:9px}
+header .wrap,.row {justify-content:space-between}
+header .wrap {height:66px}
+.brand {font-size:18px;letter-spacing:-.65px;font-weight:720}
+.brand span {font-weight:450;color:var(--muted);border-left:1px solid var(--line);padding-left:12px}
+.logo {width:32px;height:32px}
+svg {width:17px;height:17px;flex:none;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+button,input,textarea {font:inherit;color:inherit}
+button,input[type=text],textarea {border:1px solid #cfd7e5;border-radius:8px;background:white;padding:9px 12px}
+button {cursor:pointer;justify-content:center;font-weight:550;line-height:20px}
+button:hover {background:#f4f5fb;border-color:#a2afc6}
+button.primary {color:white;background:var(--accent);border-color:var(--accent)}
+button.primary:hover {background:#3036b4}
+button.link {background:none;border:none;padding:5px;color:var(--accent);font-size:13px}
+button.link:hover {text-decoration:underline}
+:focus-visible {outline:3px solid #747af9;outline-offset:2px}
+small,.subtle {color:var(--muted);font-size:13px;font-weight:400}
+h1 {font-size:29px;letter-spacing:-.95px;line-height:1.2}
+h2 {font-size:17px;letter-spacing:-.35px}
+.intro {margin:30px 0 21px;flex-wrap:wrap;gap:15px}
+.intro p {margin-top:7px;color:var(--muted)}
+.panel {border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 4px #1f355206}
+.layout {display:grid;grid-template-columns:28% minmax(0,1fr);gap:20px;align-items:start}
+aside {overflow:hidden}
+aside .row {padding:14px 17px 10px;flex-wrap:wrap}
+#tasks {max-height:430px;overflow:auto}
+#tasks button {display:block;width:100%;border:0;border-left:3px solid transparent;border-radius:0;text-align:left;padding:13px 15px}
+#tasks button[aria-pressed=true] {background:var(--wash);border-left-color:var(--accent)}
+#tasks button[aria-pressed=true] code {color:var(--accent)}
+#tasks button:focus-visible {outline-offset:-4px}
+#tasks code,#tasks small {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tasks small {margin-top:4px}
+#tasks span {float:right;margin-left:6px;font-size:12px;color:var(--muted);font-weight:500}
+#tasks .ready {color:var(--good)}
+#progress {padding:15px 18px;border-top:1px solid var(--line)}
+progress {display:block;appearance:none;border:none;width:100%;height:6px;margin-top:9px;border-radius:6px;overflow:hidden;background:#edf0f6}
+progress::-webkit-progress-bar {background:#edf0f6}
+progress::-webkit-progress-value {background:var(--accent)}
+progress::-moz-progress-bar {background:var(--accent)}
+.editor {padding:20px 24px}
+.editor>.row {border-bottom:1px solid var(--line);padding-bottom:12px}
+#remove {color:var(--muted)}
+#remove:hover {color:var(--bad)}
+#problem {background:#ffebef;color:#982137;padding:10px 14px;margin:12px 0;border-radius:8px}
+label,legend {display:block;font-weight:600}
+input[type=text],textarea {display:block;width:100%;margin-top:6px;font-weight:400}
+code,input[type=text],.sql textarea {font:13px/1.6 var(--mono)}
+textarea {resize:vertical}
+.fields {display:grid;grid-template-columns:minmax(130px,25%) minmax(0,1fr);gap:15px;margin-top:16px}
+.fields small {display:block;margin-top:5px}
+fieldset,legend {border:0;padding:0;min-width:0}
+fieldset {margin-top:16px}
+.choices {display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px}
+.choices label {border:1px solid #cfd7e5;border-radius:9px;padding:10px 12px;cursor:pointer}
+.choices label:has(:checked) {border-color:var(--accent);background:var(--wash);color:var(--accent)}
+input[type=radio],input[type=checkbox] {accent-color:var(--accent);width:16px;height:16px;margin:0 7px 0 0;vertical-align:-3px;cursor:pointer}
+.choices small,.sql small {display:block;margin-top:3px}
+.sql {grid-template-columns:repeat(2,minmax(0,1fr));margin:20px 0}
+.sql label {display:flex;flex-direction:column}
+.sql textarea {flex:1 0 auto;margin-top:8px;background:#f9fafd;color:#253a58}
+.confirm {border-top:1px solid var(--line);padding-top:16px;cursor:pointer}
+.next {padding:20px 24px;margin:18px 0 30px}
+.next p {margin:6px 0 12px;color:var(--muted)}
+.next>code {display:block;padding:12px 14px;border-radius:8px;background:#202c44;color:#f1f5ff;overflow-wrap:anywhere;user-select:all}
+#notice:not(:empty) {margin-bottom:14px;color:var(--good)}
+@media (max-width:990px) {
+ .layout {grid-template-columns:1fr;gap:14px}
+ #tasks {max-height:145px}
+ #progress {display:flex;align-items:center;gap:15px;white-space:nowrap;padding:10px 17px}
+ progress {margin:0}
+}
+@media (max-width:670px) {
+ .wrap {padding:0 12px}
+ header .wrap {height:56px}
+ .brand {font-size:16px;gap:6px}
+ .brand span {display:none}
+ .logo {width:26px}
+ h1 {font-size:25px}
+ .intro {margin:20px 0 15px}
+ .intro button {font-size:13px;padding:9px}
+ .editor,.next {padding:14px}
+ .fields,.choices {grid-template-columns:1fr;gap:12px}
+ .choices {gap:7px}
+ .choices label {padding:8px 10px}
+ .choices small {margin-left:23px}
+ input[type=text],textarea,.sql textarea {font-size:16px}
+}
+</style>
+</head>
+<body spellcheck="false">
+<header><div class="wrap">
+<div class="brand">
+<svg viewBox="0 0 36 36" class="logo" aria-hidden="true">
+<rect width="36" height="36" rx="10" fill="#444cd3" stroke="none"/>
+<path d="m8 13 10-5 10 5-10 5zM8 18l10 5 10-5M8 23l10 5 10-5" stroke="white" stroke-width="2"/>
+</svg>SchemaSafeBench <span>Studio</span></div>
+<div class="flex subtle"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Local only</div>
+</div></header>
+<main class="wrap">
+<div class="row intro">
+<div><h1>Task worksheet</h1>
+<p>Pair each trusted answer with a plausible mistake your test data should expose.</p></div>
+<div class="flex">
+<button id="example">Load example</button>
+<button class="primary" id="export"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Export CSV</button>
+</div>
+</div>
+<div id="notice" role="status"></div>
+<div class="layout">
+<aside class="panel" aria-label="Worksheet tasks">
+<div class="row"><h2>Tasks</h2><button class="link" id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>Add task</button></div>
+<div id="tasks"></div>
+<div id="progress" class="subtle"><span id="count"></span><progress aria-labelledby="count"></progress></div>
+</aside>
+<section class="panel editor" aria-labelledby="heading">
+<div class="row"><h2 id="heading"></h2><button class="link" id="remove">Remove task</button></div>
+<p id="problem" role="alert" hidden></p>
+<form autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off">
+<div class="fields">
+<div><label for="task_id">Task ID</label>
+<input type="text" id="task_id" placeholder="paid" aria-describedby="idHint" required>
+<small id="idHint">Visible in reports</small></div>
+<div><label for="question">Question</label>
+<textarea id="question" rows="2" placeholder="What is the total amount of paid orders?" required></textarea></div>
+</div>
+<fieldset><legend>Comparison policy</legend>
+<div class="choices">
+<label><input type="radio" name="policy" value="bag" aria-label="Bag" checked>Bag<small>Count duplicates. Ignore order.</small></label>
+<label><input type="radio" name="policy" value="set" aria-label="Set">Set<small>Ignore duplicates and order.</small></label>
+<label><input type="radio" name="policy" value="ordered" aria-label="Ordered">Ordered<small>Match rows in sequence.</small></label>
+</div>
+</fieldset>
+<div class="fields sql">
+<label><span id="trusted">Reference SQL</span><small>Write the answer you trust.</small>
+<textarea id="reference_sql" aria-labelledby="trusted" rows="5" placeholder="SELECT SUM(amount)&#10;FROM orders&#10;WHERE status = 'paid'" required></textarea></label>
+<label><span id="wrong">Counterexample SQL</span><small>Use a valid query that gives a wrong answer.</small>
+<textarea id="counterexample_sql" aria-labelledby="wrong" rows="5" placeholder="SELECT SUM(amount)&#10;FROM orders" required></textarea></label>
+</div>
+<label class="confirm"><input id="reviewed" type="checkbox">I reviewed the question, policy and both queries.</label>
+</form>
+</section>
+</div>
+<section class="panel next">
+<h2>Check your fixture</h2>
+<p>Export before closing this tab. Keep <code>tasks.csv</code> private and open it only as plain text.
+The worksheet never runs SQL. Use the CLI on an approved SQLite test copy to confirm that each query pair gives different results.</p>
+<p>For the paid example, run <code>schema-safe-bench init --example shop</code> and replace
+<code>fixture.sqlite</code> below with <code>shop/shop.sqlite</code>.</p>
+<code>schema-safe-bench suite create --database fixture.sqlite --tasks tasks.csv --output evaluation --reviewed</code>
+</section>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const form = document.querySelector("form");
+const fields = ["task_id", "question", "policy", "reference_sql", "counterexample_sql"];
+const blank = () => ({task_id:"", question:"", policy:"bag", reference_sql:"", counterexample_sql:"", reviewed:false});
+const example = {
+  task_id:"paid", question:"What is the total amount of paid orders?", policy:"bag",
+  reference_sql:"SELECT SUM(amount) FROM orders WHERE status = 'paid'",
+  counterexample_sql:"SELECT SUM(amount) FROM orders", reviewed:false
+};
+function isBlank(task) {
+  const initial = blank();
+  return fields.every(key => task[key] === initial[key]);
+}
+const tasks = [blank()];
+let active = 0;
+
+function updateList() {
+  const list = $("tasks");
+  // Preserve the list buttons while typing or switching tasks with the keyboard.
+  while (list.childElementCount > tasks.length) list.lastChild.remove();
+  tasks.forEach((task, i) => {
+    let button = list.children[i];
+    if (!button) {
+      button = document.createElement("button");
+      button.append(document.createElement("span"), document.createElement("code"), document.createElement("small"));
+      button.onclick = () => select(i);
+      list.append(button);
+    }
+    button.setAttribute("aria-pressed", i === active);
+    const [state, id, question] = button.children;
+    state.textContent = task.reviewed ? "Reviewed" : "Draft";
+    state.className = task.reviewed ? "ready" : "";
+    id.textContent = task.task_id || "Task " + (i+1);
+    question.textContent = task.question || "Add a question";
+  });
+  const count = tasks.filter(task => task.reviewed).length;
+  $("count").textContent = count + " of " + tasks.length + " reviewed";
+  const bar = document.querySelector("progress");
+  bar.max = tasks.length;
+  bar.value = count;
+}
+
+function clearMessage() {
+  $("problem").hidden = true;
+  $("notice").textContent = "";
+  for (const el of form.querySelectorAll("[aria-invalid]")) {
+    el.removeAttribute("aria-invalid");
+    el.removeAttribute("aria-errormessage");
+  }
+}
+
+function select(index, focus = false) {
+  active = index;
+  clearMessage();
+  const task = tasks[index];
+  $("heading").textContent = "Task " + (index + 1);
+  for (const key of fields) form.elements[key].value = task[key];
+  $("reviewed").checked = task.reviewed;
+  updateList();
+  if (focus) {
+    $("tasks").children[index].scrollIntoView({block:"nearest"});
+    $("task_id").focus();
+  }
+}
+
+function verify(index, needsReview) {
+  const task = tasks[index];
+  function error(key, message) {
+    select(index, true);
+    $("problem").textContent = message;
+    $("problem").hidden = false;
+    // Keep the explanation visible alongside the problem on narrow screens.
+    $(key).closest(".fields, .confirm, fieldset").before($("problem"));
+    $(key).setAttribute("aria-invalid", "true");
+    $(key).setAttribute("aria-errormessage", "problem");
+    $(key).focus();
+    $("problem").scrollIntoView({block:"nearest"});
+    return false;
+  }
+  if (!/^[a-zA-Z0-9_.-]{1,128}$/.test(task.task_id))
+    return error("task_id", "Use 1–128 letters (A–Z, a–z), digits, periods, underscores or hyphens.");
+  if (tasks.some(other => other !== task && other.task_id === task.task_id))
+    return error("task_id", "Give each task a unique ID.");
+  for (const key of ["question", "reference_sql", "counterexample_sql"]) {
+    const limit = key === "question" ? 131072 : 20000;
+    if (Array.from(task[key]).length > limit)
+      return error(key, "Shorten this field to " + limit + " characters or fewer.");
+  }
+  if (!task.question.trim()) return error("question", "Write a question for this task.");
+  if (!task.reference_sql.trim()) return error("reference_sql", "Provide a trusted reference query.");
+  if (!task.counterexample_sql.trim() || task.reference_sql.trim() === task.counterexample_sql.trim())
+    return error("counterexample_sql", "Give a different query to test a plausible mistake.");
+  if (needsReview && !task.reviewed)
+    return error("reviewed", "Review this task and tick the box before exporting.");
+  return true;
+}
+
+form.onsubmit = event => event.preventDefault();
+form.oninput = event => {
+  clearMessage();
+  const task = tasks[active];
+  if (event.target === $("reviewed")) {
+    task.reviewed = $("reviewed").checked && verify(active, false);
+  } else {
+    for (const key of fields) task[key] = form.elements[key].value;
+    task.reviewed = $("reviewed").checked = false;
+  }
+  updateList();
+};
+
+$("add").onclick = () => select(tasks.push(blank()) - 1, true);
+$("example").onclick = () => {
+  const existing = tasks.findIndex(task => task.task_id === example.task_id);
+  if (existing >= 0) {
+    select(existing, true);
+    $("notice").textContent = "A task named paid already exists. Rename it to load a fresh example.";
+    return;
+  }
+  if (isBlank(tasks[active])) tasks[active] = {...example};
+  else active = tasks.push({...example}) - 1;
+  select(active, true);
+};
+$("remove").onclick = () => {
+  if (!isBlank(tasks[active]) &&
+      !confirm("Remove this task and discard its edits?")) return;
+  tasks.splice(active, 1);
+  if (!tasks.length) tasks.push(blank());
+  select(Math.min(active, tasks.length - 1), true);
+};
+
+$("export").onclick = () => {
+  // If the current edit duplicates another ID, keep focus on the edit.
+  if (!verify(active, true)) return;
+  for (let i = 0; i < tasks.length; i++)
+    if (i !== active && !verify(i, true)) return;
+  const quote = value => '"' + value.replaceAll('"', '""') + '"';
+  const rows = tasks.map(task => fields.map(key => quote(task[key])).join(","));
+  const csv = [fields.join(","), ...rows].join("\r\n") + "\r\n";
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([csv], {type:"text/csv;charset=utf-8"}));
+  link.download = "tasks.csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  $("notice").textContent = "Download requested. Keep tasks.csv private and use it with the CLI below.";
+};
+select(0);
+</script>
+</body>
+</html>

@@ -36,6 +36,9 @@ dense = ["sentence-transformers>=3.4,<4"]
 openai = ["openai>=2,<3", "python-dotenv>=1.1,<2"]
 
 [dependency-groups]
+browser = [
+  "playwright==1.66.0",
+]
 dev = [
   "pytest>=8.3,<9",
   "pytest-cov>=6,<7",
