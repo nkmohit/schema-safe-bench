@@ -785,3 +785,38 @@ def test_hosted_b2_replays_with_ranked_schema_evidence(
     assert summary.correct == 2
     assert all(trace.schema_evidence for trace in traces)
     assert all(trace.schema_pack and trace.schema_pack.retrieval_hits for trace in traces)
+
+
+def test_offline_revision_does_not_read_callers_git(
+    sample_database: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import schema_safe_bench.runner as runner
+    from schema_safe_bench import __version__
+
+    config = _run_inputs(sample_database, tmp_path)
+    monkeypatch.chdir(tmp_path)
+    source_revision = runner._software_revision()
+    assert source_revision
+    monkeypatch.setenv("PATH", "")
+    traces, _ = run_offline_smoke(config)
+    assert {trace.software_revision for trace in traces} == {f"schema-safe-bench@{__version__}"}
+
+    monkeypatch.setattr(
+        runner, "__file__", str(tmp_path / "site-packages/schema_safe_bench/runner.py")
+    )
+    assert runner._software_revision() == f"schema-safe-bench@{__version__}"
+
+
+def test_truncation_never_counts_as_semantic_mismatch(
+    sample_database: Path, tmp_path: Path
+) -> None:
+    config = _run_inputs(sample_database, tmp_path)
+    config.execution.row_limit = 1
+    config.predictions_path.write_text(
+        json.dumps({"1": "SELECT 1", "2": "SELECT name FROM customers"})
+    )
+    traces, summary = run_offline_smoke(config)
+    assert traces[0].reference_execution.truncated and traces[0].execution.complete
+    assert traces[1].execution.truncated and traces[1].reference_execution.complete
+    assert all(x.failure_label == "comparison_unavailable" for x in traces)
+    assert summary.correct == 0

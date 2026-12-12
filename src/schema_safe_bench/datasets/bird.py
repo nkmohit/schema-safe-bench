@@ -2,12 +2,13 @@
 
 import hashlib
 import json
+from collections import Counter
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
 from sqlglot import exp, parse
-from sqlglot.errors import ParseError
+from sqlglot.errors import ParseError, TokenError
 
 from schema_safe_bench.models import (
     BenchmarkTask,
@@ -49,7 +50,7 @@ def is_select_only(sql: str) -> bool:
     """Return whether reference SQL is exactly one read-only query."""
     try:
         statements = [statement for statement in parse(sql, read="sqlite") if statement]
-    except ParseError:
+    except (ParseError, TokenError):
         return False
     return len(statements) == 1 and isinstance(statements[0], exp.Query)
 
@@ -59,8 +60,8 @@ def load_bird_tasks(path: Path, *, select_only: bool = True) -> list[BenchmarkTa
     records = _read_records(path)
     tasks: list[BenchmarkTask] = []
     for index, record in enumerate(records):
-        db_id = str(record.get("db_id", "")).strip()
-        question = str(record.get("question", "")).strip()
+        db_id = str(record.get("db_id") or "").strip()
+        question = str(record.get("question") or "").strip()
         reference_sql = str(_first(record, _SQL_FIELDS) or "").strip()
         raw_id = _first(record, _TASK_ID_FIELDS)
         task_id = str(raw_id if raw_id is not None else f"{db_id}:{index}")
@@ -139,8 +140,12 @@ def build_full_evaluation_population(
 ) -> tuple[FullEvaluationManifest, FullEvaluationExclusionReport, list[BenchmarkTask]]:
     """Derive the complete structural SELECT-only population without model outcomes."""
     records = _read_records(path)
-    raw_ids = [str(_first(record, _TASK_ID_FIELDS)).strip() for record in records]
-    duplicate_ids = {value for value in raw_ids if value and raw_ids.count(value) > 1}
+    raw_ids = Counter(
+        str(value).strip()
+        for record in records
+        if (value := _first(record, _TASK_ID_FIELDS)) is not None
+    )
+    duplicate_ids = {value for value, count in raw_ids.items() if value and count > 1}
     tasks: list[BenchmarkTask] = []
     exclusions: list[TaskExclusion] = []
     reason_names = (
@@ -156,8 +161,8 @@ def build_full_evaluation_population(
     for record in records:
         raw_id = _first(record, _TASK_ID_FIELDS)
         task_id = str(raw_id).strip() if raw_id is not None else ""
-        db_id = str(record.get("db_id", "")).strip()
-        question = str(record.get("question", "")).strip()
+        db_id = str(record.get("db_id") or "").strip()
+        question = str(record.get("question") or "").strip()
         reference_sql = str(_first(record, _SQL_FIELDS) or "").strip()
         reasons: list[str] = []
         if not task_id:

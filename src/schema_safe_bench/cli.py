@@ -19,13 +19,12 @@ from schema_safe_bench.evaluation import (
     file_sha256,
     freeze_full_evaluation,
     load_freeze_config,
-    load_schema_evidence_report,
     run_evaluator_compatibility,
     write_compatibility_report,
     write_schema_evidence_report,
 )
 from schema_safe_bench.models import ExecutionLimits
-from schema_safe_bench.reporting import compare_paired_runs, load_traces, write_run_comparison
+from schema_safe_bench.reporting import compare_trace_files, load_traces, write_run_comparison
 from schema_safe_bench.retrieval import cache_cross_encoder, cache_sentence_transformer
 from schema_safe_bench.runner import load_hosted_run_config, run_and_write, run_hosted_and_write
 
@@ -187,17 +186,16 @@ def compare_results_command(
         Path | None, typer.Option(exists=True, dir_okay=False, readable=True)
     ] = None,
 ) -> None:
-    """Write a paired comparison for two trace files with identical task IDs."""
-    comparison = compare_paired_runs(
-        load_traces(baseline),
-        load_traces(treatment),
-        baseline_evidence=(
-            load_schema_evidence_report(baseline_evidence) if baseline_evidence else None
-        ),
-        treatment_evidence=(
-            load_schema_evidence_report(treatment_evidence) if treatment_evidence else None
-        ),
-    )
+    """Compare matching tasks and verify the source digest of any supplied evidence."""
+    try:
+        comparison = compare_trace_files(
+            baseline,
+            treatment,
+            baseline_evidence=baseline_evidence,
+            treatment_evidence=treatment_evidence,
+        )
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
     path = write_run_comparison(comparison, output)
     typer.echo(f"Wrote paired comparison to {path}")
 

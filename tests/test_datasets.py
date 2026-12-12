@@ -84,3 +84,25 @@ def test_invalid_dataset_shape_fails(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="list of task objects"):
         load_bird_tasks(path)
+
+
+def test_population_excludes_null_and_unparseable_records(tmp_path: Path) -> None:
+    from schema_safe_bench.datasets import build_full_evaluation_population
+
+    path = tmp_path / "tasks.json"
+    valid = {"question_id": 0, "db_id": "shop", "question": "One?", "SQL": "SELECT 1"}
+    path.write_text(
+        json.dumps(
+            [
+                valid,
+                {**valid, "question_id": 1, "question": None},
+                {**valid, "question_id": 2, "db_id": None},
+                {**valid, "question_id": 3, "SQL": "SELECT 'unfinished"},
+            ]
+        )
+    )
+    manifest, exclusions, _ = build_full_evaluation_population(path, dataset_revision="fixture")
+    assert manifest.task_ids == ["0"]
+    assert exclusions.reason_counts["missing_database_id"] == 1
+    assert exclusions.reason_counts["missing_question"] == 1
+    assert exclusions.reason_counts["not_single_select_query"] == 1

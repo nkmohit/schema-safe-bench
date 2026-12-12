@@ -78,3 +78,16 @@ def test_validator_accepts_aliased_cte_output(validator: SqlValidator) -> None:
 def test_validator_enforces_length(validator: SqlValidator) -> None:
     result = SqlValidator(validator.catalog, max_query_length=5).validate("SELECT 1")
     assert result.issues[0].code == "query_too_long"
+
+
+def test_unterminated_literal_returns_a_rejection(validator: SqlValidator) -> None:
+    result = validator.validate("SELECT 'unfinished")
+    assert result.status == "invalid"
+    assert result.issues[0].code == "parse_error"
+
+
+def test_canonicalize_qualified_and_unqualified_identifiers(validator: SqlValidator) -> None:
+    result = validator.validate("SELECT o.AMOUNT, ORDER_ID FROM ORDERS AS o")
+    assert result.accepted
+    assert result.referenced_tables == ["orders"]
+    assert result.referenced_columns == ["orders.amount", "orders.order_id"]

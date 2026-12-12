@@ -4,7 +4,7 @@ from collections import Counter
 from typing import Literal
 
 from sqlglot import exp, parse_one
-from sqlglot.errors import ParseError
+from sqlglot.errors import ParseError, TokenError
 
 from schema_safe_bench.models import ExecutionResult, ResultComparison
 
@@ -13,7 +13,7 @@ def query_is_order_sensitive(sql: str) -> bool:
     """Treat explicit ordering or limiting as order-sensitive evaluation."""
     try:
         statement = parse_one(sql, read="sqlite")
-    except ParseError:
+    except (ParseError, TokenError):
         return False
     return statement.find(exp.Order) is not None or statement.find(exp.Limit) is not None
 
@@ -28,6 +28,7 @@ def compare_results(
     """Compare results under the official BIRD EX or stricter diagnostic policy."""
     if candidate.status != "success":
         return ResultComparison(
+            comparable=False,
             equivalent=False,
             order_sensitive=order_sensitive if policy == "strict-v1" else False,
             reason=f"candidate status is {candidate.status}",
@@ -35,6 +36,7 @@ def compare_results(
         )
     if reference.status != "success":
         return ResultComparison(
+            comparable=False,
             equivalent=False,
             order_sensitive=order_sensitive if policy == "strict-v1" else False,
             reason=f"reference status is {reference.status}",
@@ -42,6 +44,7 @@ def compare_results(
         )
     if candidate.truncated or reference.truncated:
         return ResultComparison(
+            comparable=False,
             equivalent=False,
             order_sensitive=order_sensitive if policy == "strict-v1" else False,
             reason="truncated results are not comparable",

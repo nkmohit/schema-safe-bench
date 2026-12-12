@@ -231,8 +231,10 @@ def freeze_full_evaluation(config: FullEvaluationFreezeConfig) -> FullEvaluation
         config.asset_verification_path.read_text(encoding="utf-8")
     )
     if (
-        asset_verification.task_count != manifest.task_count
-        or [check.task_id for check in asset_verification.checks] != manifest.task_ids
+        asset_verification.dataset != manifest.dataset
+        or asset_verification.dataset_revision != manifest.dataset_revision
+        or [(check.task_id, check.db_id) for check in asset_verification.checks]
+        != [(task.task_id, task.db_id) for task in normalized_tasks]
     ):
         raise ValueError("asset verification does not exactly match the full manifest")
 

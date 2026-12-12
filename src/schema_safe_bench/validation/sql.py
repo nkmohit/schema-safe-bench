@@ -1,9 +1,7 @@
 """Parser-backed SQLite read-query validation."""
 
-from collections import defaultdict
-
 from sqlglot import exp, parse
-from sqlglot.errors import ParseError
+from sqlglot.errors import ParseError, TokenError
 
 from schema_safe_bench.models import Catalog, ValidationIssue, ValidationResult
 
@@ -30,7 +28,7 @@ class SqlValidator:
             )
         try:
             statements = [statement for statement in parse(candidate, read="sqlite") if statement]
-        except ParseError as exc:
+        except (ParseError, TokenError) as exc:
             return self._invalid("parse_error", str(exc))
         if len(statements) != 1:
             return self._invalid("statement_count", "Exactly one SQL statement is required")
@@ -80,10 +78,13 @@ class SqlValidator:
             if table_ref.alias:
                 alias_to_table[table_ref.alias.casefold()] = canonical
 
-        available_columns: dict[str, set[str]] = defaultdict(set)
-        for table_name in set(alias_to_table.values()):
-            table = self._tables[table_name.casefold()]
-            available_columns[table_name].update(column.name.casefold() for column in table.columns)
+        available_columns = {
+            table_name: {
+                column.name.casefold(): column.name
+                for column in self._tables[table_name.casefold()].columns
+            }
+            for table_name in set(alias_to_table.values())
+        }
 
         virtual_columns = self._virtual_output_columns(statement)
         for table_ref in statement.find_all(exp.Table):
@@ -119,7 +120,8 @@ class SqlValidator:
                 elif name.casefold() not in available_columns[table_name]:
                     issues.append(self._unknown_column(name, column.table))
                 else:
-                    referenced_columns.append(f"{table_name}.{name}")
+                    canonical_column = available_columns[table_name][name.casefold()]
+                    referenced_columns.append(f"{table_name}.{canonical_column}")
             elif name.casefold() not in select_aliases:
                 matching_tables = [
                     table_name
@@ -130,7 +132,8 @@ class SqlValidator:
                     issues.append(self._unknown_column(name))
                 else:
                     referenced_columns.extend(
-                        f"{table_name}.{name}" for table_name in matching_tables
+                        f"{table_name}.{available_columns[table_name][name.casefold()]}"
+                        for table_name in matching_tables
                     )
 
         if issues:

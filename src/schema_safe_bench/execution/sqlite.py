@@ -86,7 +86,7 @@ def execute_read_only(
     connection: sqlite3.Connection | None = None
     try:
         connection = sqlite3.connect(
-            f"file:{database.resolve().as_posix()}?mode=ro", uri=True, check_same_thread=False
+            f"{database.resolve().as_uri()}?mode=ro", uri=True, check_same_thread=False
         )
         connection.execute("PRAGMA query_only = ON")
         connection.set_authorizer(authorize)
