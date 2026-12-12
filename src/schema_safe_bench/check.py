@@ -11,7 +11,7 @@ from pydantic import Field, StringConstraints, ValidationError
 from schema_safe_bench.catalog import extract_catalog
 from schema_safe_bench.evaluation import compare_results
 from schema_safe_bench.execution import execute_read_only
-from schema_safe_bench.models import ExecutionLimits, ExecutionResult, StrictModel
+from schema_safe_bench.models import ExecutionLimits, ExecutionResult, StrictModel, ValidationResult
 from schema_safe_bench.validation import SqlValidator
 
 Identifier = Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9_.-]{1,128}$")]
@@ -109,6 +109,13 @@ def _database_digest(database: Path) -> str:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def _validate(validator: SqlValidator, sql: str, task_id: str) -> ValidationResult:
+    try:
+        return validator.validate(sql)
+    except RecursionError:
+        raise CheckError(f"SQL nesting exceeds the parser limit for task {task_id}") from None
+
+
 def _score(
     task: SuiteTask,
     sql: str,
@@ -117,7 +124,7 @@ def _score(
     database: Path,
     limits: ExecutionLimits,
 ) -> tuple[str, bool | None]:
-    validation = validator.validate(sql)
+    validation = _validate(validator, sql, task.task_id)
     if validation.status == "abstain":
         return "abstained", None
     if not validation.accepted:
@@ -165,7 +172,7 @@ def check_suite(suite: Path, baseline: Path, candidate: Path) -> dict:
     for task in spec.tasks:
         key = task.task_id
         reference = execute_read_only(
-            database, validator.validate(task.reference_sql), limits=spec.execution
+            database, _validate(validator, task.reference_sql, key), limits=spec.execution
         )
         if reference.status != "success" or reference.truncated:
             raise CheckError(f"Invalid or incomplete reference for task {key}")
