@@ -29,8 +29,12 @@ class SqlValidator:
             return self._invalid(
                 "query_too_long", f"Query exceeds {self.max_query_length} characters"
             )
+        # SQLGlot logs the query prefix for unsupported syntax by default.
+        options = {"error_message_context": 0} if self.preserve_input else {}
         try:
-            statements = [statement for statement in parse(candidate, read="sqlite") if statement]
+            statements = [
+                statement for statement in parse(candidate, read="sqlite", **options) if statement
+            ]
         except (ParseError, TokenError) as exc:
             return self._invalid("parse_error", str(exc))
         if len(statements) != 1:
