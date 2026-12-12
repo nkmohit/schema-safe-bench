@@ -5,13 +5,13 @@ saved predictions from two versions of a text-to-SQL application. The agent runs
 SchemaSafeBench locally, identifies lost matches and explains what to investigate.
 
 The skill is a set of instructions for an agent with a local shell. It works with
-the installed CLI or [uv](https://docs.astral.sh/uv/) and the published 0.3.0
+the installed CLI or [uv](https://docs.astral.sh/uv/) and the published 0.4.0
 wheel. The first download needs network access. For offline checks, make the
 installed CLI available on the agent's `PATH` in advance.
 
 ## Install in one project
 
-[Download the skill ZIP](https://github.com/nkmohit/schema-safe-bench/releases/download/v0.3.0/sql-regression-check.zip)
+[Download the skill ZIP](https://github.com/nkmohit/schema-safe-bench/releases/download/v0.4.0/sql-regression-check.zip)
 and save it as `dist/sql-regression-check.zip` in your current directory.
 You can verify it against the SHA256SUMS file in the same release.
 
@@ -58,6 +58,17 @@ SQLite snapshot. Substitute your paths in this request.
 The skill asks the agent to preserve the checker's exit status and use new output
 paths. Exit 2 means the comparison is incomplete. A clean check only establishes
 that this fixture lost no baseline matches.
+
+## Check several snapshots
+
+> Use $sql-regression-check to run the synthetic retail example. Compare the
+> same predictions on both snapshots, identify which one lost a match and
+> save a Markdown summary. Leave the inputs unchanged.
+
+The [retail example](../examples/retail/README.md) runs with `init --example retail`
+and one `check` command. Expect exit 1 and a loss on `split` only. For your own
+[named snapshots](snapshots.md), the agent should separate completed losses
+from incomplete comparisons and flag any baseline with zero matches.
 
 ## Data boundaries
 

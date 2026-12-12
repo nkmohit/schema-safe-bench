@@ -50,18 +50,20 @@ def test_skill_commands_detect_a_lost_match_and_a_fix(tmp_path, monkeypatch):
     for block in re.findall(r"```bash\n(.*?)\n```", (SKILL / "SKILL.md").read_text(), re.S):
         args = shlex.split(block.replace("\\\n", ""))
         if args[0] == "schema-safe-bench":
-            commands[args[1]] = args[1:]
+            example = "retail" if "retail" in args or "retail/suite.yaml" in args else "shop"
+            commands[example, args[1]] = args[1:]
 
     runner = CliRunner()
-    assert runner.invoke(app, commands["demo"]).exit_code == 0
-    assert runner.invoke(app, commands["init"]).exit_code == 0
-    check = commands["check"]
+    assert runner.invoke(app, commands["shop", "demo"]).exit_code == 0
+    assert runner.invoke(app, commands["shop", "init"]).exit_code == 0
+    check = commands["shop", "check"]
     assert runner.invoke(app, check).exit_code == 1
     data = json.loads(Path("report.json").read_text())
     assert data["regressions"] == ["paid"]
     assert data["improvements"] == ["refund"]
     assert data["baseline_correct"] == data["candidate_correct"] == 3
     assert Path("report.html").is_file()
+    assert "paid" in Path("report.md").read_text()
 
     candidate = Path("shop/candidate.json")
     revised = json.loads(candidate.read_text())
@@ -72,3 +74,14 @@ def test_skill_commands_detect_a_lost_match_and_a_fix(tmp_path, monkeypatch):
     fresh = [arg.replace("report.", "fixed.") for arg in check]
     assert runner.invoke(app, fresh).exit_code == 0
     assert json.loads(Path("fixed.json").read_text())["regressions"] == []
+
+    assert "paid" not in Path("fixed.md").read_text()
+
+    assert runner.invoke(app, commands["retail", "init"]).exit_code == 0
+    assert runner.invoke(app, commands["retail", "check"]).exit_code == 1
+    snapshots = json.loads(Path("retail.json").read_text())["snapshots"]
+    assert {s["snapshot_id"]: s["report"]["regressions"] for s in snapshots} == {
+        "single": [],
+        "split": ["tea-shipping"],
+    }
+    assert "tea-shipping" in Path("retail.md").read_text()
