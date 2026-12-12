@@ -59,7 +59,16 @@ limits](docs/safety-policy.md) and [security guidance](SECURITY.md) before use.
 Local check reports omit questions, SQL and result rows. Choose non-sensitive
 suite and task IDs because these remain visible.
 
+### Try a second database
+
+In the [retail example](examples/retail/README.md), a join totals shipping correctly
+until an order has two lines for the same product. Test the same predictions on
+both synthetic fixtures to see a hidden 50% overcount.
+
 ## BIRD Mini-Dev research
+
+[Audit the saved results offline](docs/smoke-audit.md) or read the
+[evaluation migration notes](docs/evaluation-v2.md).
 
 The original study compares schema retrieval, validation, one bounded repair and
 abstention against full-schema prompting. The committed results cover **20 smoke
@@ -94,6 +103,6 @@ request digests. The table preserves the original counts.
 
 ## Contributing
 
-Caught a regression in your project? [Share a sanitized account](https://github.com/nkmohit/schema-safe-bench/issues/14)
+Caught a regression in your project? [Share a sanitized account](https://github.com/nkmohit/schema-safe-bench/issues/new?template=regression-caught.yml)
 of what changed and how you verified it. Keep private SQL and raw traces local.
 We also welcome [synthetic test cases, bug reports and documentation fixes](CONTRIBUTING.md).

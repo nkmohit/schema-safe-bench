@@ -1,0 +1,47 @@
+name: Regression caught
+description: Tell us about an unexpected SQL change that the checker found in your work.
+title: "[Regression caught] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing SchemaSafeBench. This is a public form. Please describe
+        the behavior in general terms. Keep private SQL, names, database files, raw
+        traces, screenshots and credentials out of your report. Use the bug form for
+        checker errors and SECURITY.md for security concerns.
+  - type: dropdown
+    id: source
+    attributes:
+      label: Where did the regression occur?
+      options:
+        - My own project or application
+        - A synthetic exercise or the bundled example
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Release or commit used
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What changed and what did the check catch?
+      description: Describe what worked before and the new behavior that surprised you.
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: How did you confirm the regression?
+      description: Explain your independent check or a fix that restored the intended answer. A fictional minimal example is welcome.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Safe to share
+      options:
+        - label: I removed private details, credentials, SQL and raw results.
+          required: true

@@ -2,7 +2,10 @@
 
 Use `check` when changing a prompt, retriever, model or SQL generator. It runs two
 sets of saved predictions and one trusted reference per question against the same
-static SQLite database. The check makes no generation requests.
+static SQLite database. The check makes no generation requests. After validation,
+SQLite executes the original SQL text. The historical BIRD runner executes a
+rendered form of the parsed SQL. Both paths require the read-only checks.
+A valid SQLite extension that the parser cannot resolve can still be rejected.
 
 The commands below assume [the checkout is installed](../README.md#try-it). Run
 them from its root. If you already installed the wheel in an active Python 3.12

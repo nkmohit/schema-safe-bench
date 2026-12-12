@@ -1,6 +1,6 @@
 # SQL Safety Policy
 
-SchemaSafeBench accepts one SQLite read-only query after parsing and catalog checks. It is intended for controlled public benchmark databases only.
+SchemaSafeBench accepts one SQLite read-only query after parsing and catalog checks. It is intended for controlled test fixtures and public benchmark databases only.
 
 ## Accepted form
 
