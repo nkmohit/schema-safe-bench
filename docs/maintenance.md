@@ -54,3 +54,21 @@ small batches. Parser and retrieval library upgrades require explicit drift chec
 For the underlying design, see [Codex subagents](https://developers.openai.com/codex/subagents/),
 [worktrees](https://developers.openai.com/codex/app/worktrees/) and
 [GitHub Actions secure use](https://docs.github.com/en/actions/reference/security/secure-use).
+
+## Release procedure
+
+1. Update the version in project metadata, the Python package and the citation.
+   Refresh the lockfile with the pinned uv version. Update the changelog, quick-start
+   wheel URL and any migration notes. Check the minimum supported dependencies.
+2. Merge through the normal checks. Confirm the main jobs passed on the intended
+   revision. Build in a fresh export of that exact commit. With an empty temporary
+   directory as the destination, run `git archive HEAD | tar -x -C "$destination"`
+   and run `uv build` inside that export. The source package intentionally excludes
+   benchmark inputs, research artifacts, tests and model files.
+3. Inspect the wheel and source distribution, run the wheel from outside a checkout,
+   then generate SHA-256 checksums for both. Attach the files to a draft GitHub
+   release with the exact target revision and verify the uploaded asset digests.
+4. Publish the reviewed release. Verify the tag revision, public download, demo
+   and all three check exit codes. For a broken release, document the affected
+   versions and ship the correction under a new version. Never replace a published
+   binary under the same version.
