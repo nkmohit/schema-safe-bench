@@ -46,3 +46,8 @@ results/runs/**
 .cache/
 models/
 embeddings/
+
+# Default editable local example and reports
+/shop/
+/report.html
+/report.json
