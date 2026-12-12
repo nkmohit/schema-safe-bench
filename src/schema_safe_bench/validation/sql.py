@@ -68,6 +68,7 @@ class SqlValidator:
             cte.alias_or_name.casefold() for cte in statement.find_all(exp.CTE) if cte.alias_or_name
         }
         alias_to_table: dict[str, str] = {}
+        scoped_tables: dict[tuple[int, str], str] = {}
         referenced_tables: list[str] = []
         for table_ref in statement.find_all(exp.Table):
             name = table_ref.name
@@ -85,6 +86,11 @@ class SqlValidator:
                 continue
             canonical = table.name
             referenced_tables.append(canonical)
+            if self.preserve_input:
+                # A UNION branch or nested SELECT can reuse an outer alias.
+                # Keep the historical study's flat lookup separate.
+                scope = table_ref.find_ancestor(exp.Select)
+                scoped_tables[id(scope), table_ref.alias_or_name.casefold()] = canonical
             alias_to_table[canonical.casefold()] = canonical
             if table_ref.alias:
                 alias_to_table[table_ref.alias.casefold()] = canonical
@@ -94,7 +100,9 @@ class SqlValidator:
                 column.name.casefold(): column.name
                 for column in self._tables[table_name.casefold()].columns
             }
-            for table_name in set(alias_to_table.values())
+            for table_name in set(
+                referenced_tables if self.preserve_input else alias_to_table.values()
+            )
         }
 
         virtual_columns = self._virtual_output_columns(statement)
@@ -119,7 +127,11 @@ class SqlValidator:
                     issues.append(self._unknown_column(name, column.table))
                 continue
             if qualifier:
-                table_name = alias_to_table.get(qualifier)
+                table_name = (
+                    self._local_source(column, scoped_tables, available_columns)
+                    if self.preserve_input
+                    else alias_to_table.get(qualifier)
+                )
                 if table_name is None:
                     issues.append(
                         ValidationIssue(
@@ -184,6 +196,35 @@ class SqlValidator:
             referenced_tables=sorted(set(referenced_tables), key=str.casefold),
             referenced_columns=sorted(set(referenced_columns), key=str.casefold),
         )
+
+    @staticmethod
+    def _local_source(
+        column: exp.Column,
+        sources: dict[tuple[int, str], str],
+        columns: dict[str, dict[str, str]],
+    ) -> str | None:
+        qualifier = column.table.casefold()
+        scope = column.find_ancestor(exp.Select, exp.SetOperation)
+        if isinstance(scope, exp.SetOperation):
+            # A compound ORDER BY may refer to either branch, left to right.
+            branches = [scope]
+            while branches:
+                branch = branches.pop()
+                if isinstance(branch, exp.SetOperation):
+                    branches.extend((branch.expression, branch.this))
+                    continue
+                table = sources.get((id(branch), qualifier))
+                if table and column.name.casefold() in columns[table]:
+                    return table
+            return None
+
+        # Correlated subqueries can use outer aliases until a local alias shadows one.
+        while scope is not None:
+            table = sources.get((id(scope), qualifier))
+            if table is not None:
+                return table
+            scope = scope.find_ancestor(exp.Select)
+        return None
 
     @staticmethod
     def _virtual_output_columns(statement: exp.Expression) -> dict[str, set[str]]:
