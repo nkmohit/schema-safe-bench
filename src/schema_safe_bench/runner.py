@@ -9,6 +9,7 @@ from pathlib import Path
 
 import yaml
 
+from schema_safe_bench import __version__
 from schema_safe_bench.catalog import extract_catalog
 from schema_safe_bench.datasets import find_database, load_bird_tasks, load_task_manifest
 from schema_safe_bench.evaluation import compare_results, evaluate_schema_evidence
@@ -115,13 +116,21 @@ def _configuration_sha256(config: SmokeRunConfig | HostedRunConfig) -> str:
 
 
 def _software_revision() -> str:
-    completed = subprocess.run(
-        ["git", "rev-parse", "HEAD"], check=True, capture_output=True, text=True
-    )
-    revision = completed.stdout.strip()
-    dirty = subprocess.run(
-        ["git", "status", "--porcelain"], check=True, capture_output=True, text=True
-    ).stdout
+    """Identify the installed code, independent of the caller's working directory."""
+    package = f"schema-safe-bench@{__version__}"
+    source = Path(__file__).resolve()
+    root = source.parents[2]
+    if source.parent.parent.name != "src" or not (root / ".git").exists():
+        return package
+    try:
+        revision = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=root, check=True, capture_output=True, text=True
+        ).stdout.strip()
+        dirty = subprocess.run(
+            ["git", "status", "--porcelain"], cwd=root, check=True, capture_output=True, text=True
+        ).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return package
     return f"{revision}+dirty" if dirty else revision
 
 
