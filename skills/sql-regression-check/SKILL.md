@@ -23,13 +23,13 @@ Never silently substitute the demo for a missing project evaluation.
 
 ## Run locally
 
-Use a trusted installed `schema-safe-bench` CLI (tested with 0.2.1) and record
+Use a trusted installed `schema-safe-bench` CLI (tested with 0.3.0) and record
 `schema-safe-bench --version`. If unavailable and downloads are permitted, use the
 following command and replace the final `--version` with the arguments after
 `schema-safe-bench` in each example. The first use may download Python and dependencies.
 
 ```bash
-uvx --python 3.12 --from https://github.com/nkmohit/schema-safe-bench/releases/download/v0.2.1/schema_safe_bench-0.2.1-py3-none-any.whl schema-safe-bench --version
+uvx --python 3.12 --from https://github.com/nkmohit/schema-safe-bench/releases/download/v0.3.0/schema_safe_bench-0.3.0-py3-none-any.whl schema-safe-bench --version
 ```
 
 For an explicitly requested demo, run in a fresh directory. Success exits 0 even

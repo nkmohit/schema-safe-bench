@@ -5,14 +5,17 @@ saved predictions from two versions of a text-to-SQL application. The agent runs
 SchemaSafeBench locally, identifies lost matches and explains what to investigate.
 
 The skill is a set of instructions for an agent with a local shell. It works with
-the installed CLI or [uv](https://docs.astral.sh/uv/) and the published 0.2.1
+the installed CLI or [uv](https://docs.astral.sh/uv/) and the published 0.3.0
 wheel. The first download needs network access. For offline checks, make the
 installed CLI available on the agent's `PATH` in advance.
 
 ## Install in one project
 
-From a checkout of SchemaSafeBench, build the portable archive. Choose a fresh
-output filename if you already have a ZIP.
+[Download the skill ZIP](https://github.com/nkmohit/schema-safe-bench/releases/download/v0.3.0/sql-regression-check.zip)
+and save it as `dist/sql-regression-check.zip` in your current directory.
+You can verify it against the SHA256SUMS file in the same release.
+
+Alternatively, build the archive from a checkout. This command requires a new file.
 
 ```bash
 python3 scripts/package_skill.py dist/sql-regression-check.zip

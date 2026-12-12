@@ -14,7 +14,7 @@ From a [source checkout](../README.md#run-from-source), use the following comman
 uv run --locked schema-safe-bench studio
 ```
 
-1. Select **paid**. The candidate sums every order. The baseline counts only paid
+1. Select **paid**. The candidate sums every order. The baseline sums only paid
    orders, which excludes a refund worth 90.
 2. Choose **Use baseline** or add the missing filter in the candidate editor.
    Choose **Run checks**. Every task runs again. The candidate moves from 3/5

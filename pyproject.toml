@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "schema-safe-bench"
-version = "0.2.1"
+version = "0.3.0"
 description = "Offline regression testing for AI-generated SQL on SQLite"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
