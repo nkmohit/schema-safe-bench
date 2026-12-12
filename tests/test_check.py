@@ -258,3 +258,26 @@ def test_invalid_yaml_scalar_is_a_controlled_error(shop, path):
 def test_invalid_database_is_a_controlled_error(shop):
     (shop / "shop.sqlite").write_bytes(b"incorrect file contents")
     assert _check(shop).exit_code == 2
+
+
+def test_invalid_foreign_key_is_an_input_error_without_schema_text(shop):
+    with closing(sqlite3.connect(shop / "shop.sqlite")) as conn:
+        conn.executescript("""
+            CREATE TABLE private_parent (a, b, PRIMARY KEY(a, b));
+            CREATE TABLE private_child (a REFERENCES private_parent);
+        """)
+    result = _check(shop)
+    assert result.exit_code == 2
+    assert "catalog" in result.output
+    assert "private_parent" not in result.output
+
+
+def test_real_html_and_json_agree(shop, tmp_path):
+    page, data = tmp_path / "report.html", tmp_path / "report.json"
+    result = _check(shop, "--html", str(page), "--json", str(data))
+    assert result.exit_code == 1
+    report = json.loads(data.read_text())
+    html = page.read_text()
+    assert "1 regression despite a flat score" in html
+    assert report["suite_sha256"] in html
+    assert "SELECT SUM" not in html and "Asha" not in html

@@ -157,7 +157,10 @@ def check_suite(suite: Path, baseline: Path, candidate: Path) -> dict:
     digest = _database_digest(database)
     identity = {"suite": spec.model_dump(mode="json"), "database_sha256": digest}
     encoded = json.dumps(identity, sort_keys=True, separators=(",", ":")).encode()
-    validator = SqlValidator(extract_catalog(database))
+    try:
+        validator = SqlValidator(extract_catalog(database))
+    except ValueError:
+        raise CheckError("Cannot resolve the SQLite catalog. Check keys and identifiers.") from None
     cases = []
     for task in spec.tasks:
         key = task.task_id
