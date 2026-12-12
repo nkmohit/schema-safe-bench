@@ -269,7 +269,7 @@ class ValidationResult(StrictModel):
 class ExecutionLimits(StrictModel):
     row_limit: int = Field(default=1000, ge=1, le=100_000)
     vm_step_budget: int = Field(default=1_000_000, ge=1_000)
-    progress_interval: int = Field(default=1_000, ge=1)
+    progress_interval: int = Field(default=1_000, ge=1, le=2_147_483_647)
 
 
 class ExecutionResult(StrictModel):
