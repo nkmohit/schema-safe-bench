@@ -132,9 +132,14 @@ def _publish_check(
     if json_path:
         outputs[json_path] = json.dumps(report, indent=2) + "\n"
     if html_path:
-        from schema_safe_bench.reporting.html import render_report
+        if report["format_version"] == "2":
+            from schema_safe_bench.studio.offline import offline_page
 
-        outputs[html_path] = render_report(report)
+            outputs[html_path] = offline_page(report, mode="comparison")
+        else:
+            from schema_safe_bench.reporting.html import render_report
+
+            outputs[html_path] = render_report(report)
     if summary_path:
         outputs[summary_path] = render_summary(report)
     for path in resolved.values():
@@ -158,6 +163,20 @@ def _publish_check(
         target = resolved[path] if ".." in path.parts else path
         typer.echo(f"Wrote {target}")
 
+    if report["format_version"] == "1":
+        _print_result(report)
+        return
+
+    for item in report["snapshots"]:
+        name = item["snapshot_id"]
+        if "error" in item:
+            typer.echo(f"Snapshot {name}  Incomplete: {item['error']}")
+        else:
+            typer.echo(f"Snapshot {name}")
+            _print_result(item["report"])
+
+
+def _print_result(report: dict) -> None:
     total = report["tasks"]
     typer.echo(
         f"{report['suite_id']}  Baseline {report['baseline_correct']}/{total}"
@@ -254,7 +273,9 @@ def init(
 def check(
     suite: Annotated[
         Path,
-        typer.Option(exists=True, dir_okay=False, help="Suite YAML with local SQLite fixture."),
+        typer.Option(
+            exists=True, dir_okay=False, help="Suite YAML with one or more local SQLite fixtures."
+        ),
     ],
     baseline: Annotated[
         Path,
@@ -278,7 +299,14 @@ def check(
     with _check_errors():
         report = check_suite(suite, baseline, candidate)
         _publish_check(report, json_path, html_path, summary_path)
-    if report["regressions"] and fail_on == FailOn.regression:
+    if report["format_version"] == "2":
+        snapshots = report["snapshots"]
+        if any("error" in item for item in snapshots):
+            raise typer.Exit(code=2)
+        lost = any(item["report"]["regressions"] for item in snapshots)
+    else:
+        lost = bool(report["regressions"])
+    if lost and fail_on == FailOn.regression:
         raise typer.Exit(code=1)
 
 
