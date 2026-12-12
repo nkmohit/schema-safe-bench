@@ -26,6 +26,7 @@ spec.loader.exec_module(adapters)
         {"sql": "SELECT 1"},
         ["SELECT 1"],
         "SELECT 1; SELECT 2",
+        "SELECT 1; -- trailing\nSELECT 2",
         "UPDATE orders SET amount=0",
         "SELECT",
         "SELECT (",
@@ -44,7 +45,13 @@ def test_invalid_response_is_not_published(tmp_path, response):
 
 
 @pytest.mark.parametrize(
-    "sql", ["SELECT ';' AS result", "WITH q AS (SELECT 1) SELECT * FROM q;", "ABSTAIN"]
+    "sql",
+    [
+        "SELECT 1; -- trailing",
+        "SELECT ';' AS result",
+        "WITH q AS (SELECT 1) SELECT * FROM q;",
+        "ABSTAIN",
+    ],
 )
 def test_chain_receives_question_only(tmp_path, sql):
     inputs = tmp_path / "questions.json"

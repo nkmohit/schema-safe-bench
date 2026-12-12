@@ -18,6 +18,9 @@ def _query(value: object) -> str:
             except SqlglotError:
                 pass
             else:
+                # SQLite accepts comments after a single query terminator.
+                if statements and isinstance(statements[-1], exp.Semicolon):
+                    statements.pop()
                 if len(statements) == 1:
                     query = statements[0]
                     if isinstance(query, (exp.Select, exp.SetOperation)) and query.selects:
