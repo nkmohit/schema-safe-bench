@@ -10,9 +10,11 @@ import pytest
 import yaml
 from typer.testing import CliRunner
 
+from schema_safe_bench.catalog import extract_catalog
 from schema_safe_bench.check import CheckError, check_suite
 from schema_safe_bench.cli import app
 from schema_safe_bench.shop import create_shop
+from schema_safe_bench.validation import SqlValidator
 
 
 @pytest.fixture
@@ -310,3 +312,79 @@ def test_out_of_range_progress_interval_is_an_input_error(shop):
         path.read_text().replace("progress_interval: 1000", "progress_interval: 9999999999")
     )
     assert _check(shop).exit_code == 2
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "WITH t(v) AS (SELECT amount FROM orders WHERE status='paid') SELECT SUM(v) FROM t",
+        "WITH t AS (SELECT *, id AS n FROM orders) "
+        "SELECT SUM(t.amount) FROM t WHERE t.status='paid'",
+        "WITH t AS (SELECT o.*, id AS n FROM orders o) "
+        "SELECT SUM(t.amount) FROM t WHERE t.status='paid'",
+        "SELECT SUM(amount) FROM orders WHERE status='paid'; -- note",
+        "SELECT SUM(amount) FROM orders WHERE status='paid'; /* note */",
+    ],
+)
+def test_valid_sqlite_baseline_exposes_regression(shop, query):
+    _change_json(shop / "baseline.json", paid=query)
+    result = _check(shop)
+    assert result.exit_code == 1
+    assert "paid (bag)  match -> different  regression" in result.output
+
+
+def test_trailing_comment_on_reference(shop):
+    path = shop / "suite.yaml"
+    suite = yaml.safe_load(path.read_text())
+    suite["tasks"][0]["reference_sql"] += "; -- note"
+    path.write_text(yaml.safe_dump(suite))
+    assert _check(shop).exit_code == 1
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "SELECT 1; -- note\n SELECT 2",
+        "SELECT 1; /* note */ DELETE FROM orders",
+        "SELECT missing FROM orders; -- note",
+        "SELECT amount FROM missing",
+        "WITH t(v) AS (SELECT amount FROM orders) SELECT missing FROM t",
+        "WITH t(v) AS (SELECT amount FROM orders) SELECT v FROM orders",
+        "WITH t(v) AS (SELECT amount FROM orders) SELECT load_extension(v) FROM t",
+        "WITH t(v) AS (SELECT amount FROM orders) SELECT v FROM missing",
+        "WITH t AS (SELECT *, id AS n FROM orders) SELECT t.missing FROM t",
+        "SELECT load_extension('blocked'); -- note",
+    ],
+)
+def test_invalid_sql_stays_invalid(shop, query):
+    _change_json(shop / "candidate.json", paid=query)
+    result = _check(shop)
+    assert result.exit_code == 1
+    assert "paid (bag)  match -> invalid  regression" in result.output
+
+
+def test_generated_columns_and_views_in_local_suite(shop):
+    with closing(sqlite3.connect(shop / "shop.sqlite")) as conn:
+        conn.executescript("""
+            ALTER TABLE orders ADD COLUMN paid_amount INTEGER
+                GENERATED ALWAYS AS (CASE WHEN status='paid' THEN amount END);
+            CREATE VIEW revenue AS SELECT paid_amount AS value FROM orders;
+            CREATE VIEW unrelated AS SELECT * FROM missing;
+        """)
+    _change_json(shop / "baseline.json", paid="SELECT SUM(paid_amount) FROM orders")
+    _change_json(shop / "candidate.json", paid="SELECT SUM(value) FROM revenue")
+    result = _check(shop)
+    assert result.exit_code == 0
+    assert "paid (bag)  match -> match" in result.output
+
+    historical = extract_catalog(shop / "shop.sqlite")
+    assert historical.table_names == {"orders"}
+    assert "paid_amount" not in historical.columns_by_table()["orders"]
+
+
+def test_research_validation_retains_historical_rejections(shop):
+    validator = SqlValidator(extract_catalog(shop / "shop.sqlite"))
+    assert not validator.validate("SELECT amount FROM orders; -- note").accepted
+    assert not validator.validate(
+        "WITH t(v) AS (SELECT amount FROM orders) SELECT SUM(v) FROM t"
+    ).accepted

@@ -165,7 +165,7 @@ def check_suite(suite: Path, baseline: Path, candidate: Path) -> dict:
     identity = {"suite": spec.model_dump(mode="json"), "database_sha256": digest}
     encoded = json.dumps(identity, sort_keys=True, separators=(",", ":")).encode()
     try:
-        validator = SqlValidator(extract_catalog(database), preserve_input=True)
+        validator = SqlValidator(extract_catalog(database, local_suite=True), preserve_input=True)
     except ValueError:
         raise CheckError("Cannot resolve the SQLite catalog. Check keys and identifiers.") from None
     cases = []
