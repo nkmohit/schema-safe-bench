@@ -14,20 +14,23 @@ from pathlib import Path, PurePosixPath
 dist = Path(sys.argv[1])
 metadata = {".gitignore", "CITATION.cff", "CHANGELOG.md", "LICENSE", "README.md",
             "pyproject.toml", "PKG-INFO"}
-studio = "schema_safe_bench/studio/index.html"
+assets = {"schema_safe_bench/studio/index.html", "schema_safe_bench/py.typed"}
+expected = {"src/" + name for name in assets}
 with tarfile.open(next(dist.glob("*.tar.gz"))) as src:
+    names = {"/".join(PurePosixPath(name).parts[1:]) for name in src.getnames()}
+    assert expected <= names
     for member in src:
         if member.isdir():
             continue
         path = PurePosixPath(*PurePosixPath(member.name).parts[1:])
         source = path.is_relative_to("src/schema_safe_bench") and path.suffix == ".py"
-        assert member.isfile() and (source or str(path) in metadata or str(path) == "src/" + studio), member.name
+        assert member.isfile() and (source or str(path) in metadata or str(path) in expected), member.name
 with zipfile.ZipFile(next(dist.glob("*.whl"))) as wheel:
-    assert studio in wheel.namelist()
+    assert assets <= set(wheel.namelist())
     for name in wheel.namelist():
         path = PurePosixPath(name)
         source = path.is_relative_to("schema_safe_bench") and path.suffix == ".py"
-        assert source or name == studio or path.parts[0].endswith(".dist-info"), name
+        assert source or name in assets or path.parts[0].endswith(".dist-info"), name
 PY
 uv venv --python 3.12 "$work/env"
 uv pip install --python "$work/env/bin/python" "$work"/dist/*.whl

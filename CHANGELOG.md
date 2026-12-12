@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.0 · 2026-12-12
+
+- [Build a suite](docs/build-a-suite.md) from a reviewed task CSV and a static
+  SQLite test database. The builder checks that each reference reproduces
+  and its counterexample returns a different result under the chosen policy.
+  It copies the entire fixture to a new directory. Existing suites need no changes.
+- Create the CSV in an offline [task worksheet](tools/task-worksheet.html) or
+  use `suite template`. Browser tests now exercise the worksheet and Studio in CI.
+- [Capture predictions](docs/prediction-capture.md) from a Python application
+  using the question-only export. Both new workflows require a local filesystem
+  with hard links. The CLI and checker have no new runtime dependencies.
+- Include the Python typing marker in both release distributions so type
+  checkers can discover the package annotations.
+- The [SQL Regression Check skill](docs/agent-skill.md) now covers setup and
+  distinguishes verifying a fixture from scoring application predictions.
+
 ## 0.4.0 · 2026-12-12
 
 - Check saved predictions against [named SQLite snapshots](docs/snapshots.md)

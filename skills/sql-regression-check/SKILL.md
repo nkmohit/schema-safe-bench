@@ -1,6 +1,6 @@
 ---
 name: sql-regression-check
-description: Compare two sets of saved text-to-SQL predictions against trusted answers on one or more local SQLite test fixtures using SchemaSafeBench. Use when checking a prompt, model, retrieval or SQL generator change for regressions, investigating a failed check, or trying the synthetic demo.
+description: Compare two sets of saved text-to-SQL predictions against trusted answers on one or more local SQLite test fixtures using SchemaSafeBench. Use when checking a prompt, model, retrieval or SQL generator change for regressions, preparing a regression suite from a SQLite fixture, investigating a failed check, or trying the synthetic demo.
 license: MIT
 ---
 
@@ -23,6 +23,23 @@ provider, use a production connection or publish results. If input paths, proven
 or baseline direction are ambiguous, resolve them with the user before running.
 Never silently substitute the demo for a missing project evaluation.
 
+## Starting without a suite
+
+If the user requests setup, use version 0.5.0 or newer. Offer the
+[offline worksheet](https://github.com/nkmohit/schema-safe-bench/releases/download/v0.5.0/task-worksheet.html)
+or create a new private CSV header with `schema-safe-bench suite template --output tasks.csv`.
+Each case needs a unique task ID, question, comparison policy, independently
+reviewed reference SQL and a plausible wrong query. Never derive the expected
+answer from the candidate.
+
+Only pass `--reviewed` once the user confirms the cases are reviewed and
+authorizes copying the entire static test database to a new private directory.
+Substitute approved paths into `schema-safe-bench suite create --database fixture.sqlite --tasks tasks.csv --output evaluation --reviewed`.
+If the wrong query matches, explain why the fixture needs a distinguishing case.
+Keep the CSV, suite and database private. The question-only export is for
+[application prediction capture](https://github.com/nkmohit/schema-safe-bench/blob/v0.5.0/docs/prediction-capture.md).
+Setup success is not evidence that application predictions passed.
+
 ## Run locally
 
 Record `schema-safe-bench --version` for the trusted installed CLI. Use 0.4.0
@@ -32,7 +49,7 @@ following command and replace the final `--version` with the arguments after
 `schema-safe-bench` in each example. The first use may download Python and dependencies.
 
 ```bash
-uvx --python 3.12 --from https://github.com/nkmohit/schema-safe-bench/releases/download/v0.4.0/schema_safe_bench-0.4.0-py3-none-any.whl schema-safe-bench --version
+uvx --python 3.12 --from https://github.com/nkmohit/schema-safe-bench/releases/download/v0.5.0/schema_safe_bench-0.5.0-py3-none-any.whl schema-safe-bench --version
 ```
 
 For an explicitly requested demo, run in a fresh directory. Success exits 0 even

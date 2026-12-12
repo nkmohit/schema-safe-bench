@@ -5,13 +5,13 @@ saved predictions from two versions of a text-to-SQL application. The agent runs
 SchemaSafeBench locally, identifies lost matches and explains what to investigate.
 
 The skill is a set of instructions for an agent with a local shell. It works with
-the installed CLI or [uv](https://docs.astral.sh/uv/) and the published 0.4.0
+the installed CLI or [uv](https://docs.astral.sh/uv/) and the published 0.5.0
 wheel. The first download needs network access. For offline checks, make the
 installed CLI available on the agent's `PATH` in advance.
 
 ## Install in one project
 
-[Download the skill ZIP](https://github.com/nkmohit/schema-safe-bench/releases/download/v0.4.0/sql-regression-check.zip)
+[Download the skill ZIP](https://github.com/nkmohit/schema-safe-bench/releases/download/v0.5.0/sql-regression-check.zip)
 and save it as `dist/sql-regression-check.zip` in your current directory.
 You can verify it against the SHA256SUMS file in the same release.
 
@@ -58,6 +58,16 @@ SQLite snapshot. Substitute your paths in this request.
 The skill asks the agent to preserve the checker's exit status and use new output
 paths. Exit 2 means the comparison is incomplete. A clean check only establishes
 that this fixture lost no baseline matches.
+
+## Start with a test database
+
+> Use $sql-regression-check to help me prepare a new suite for my local SQLite
+> test snapshot. I still need to review the reference queries. Show what to
+> prepare and wait for review before copying any data.
+
+The [task worksheet](build-a-suite.md#create-cases-in-a-browser) is an offline
+way to prepare the CSV. Use [prediction capture](prediction-capture.md) in your
+application to keep reference SQL separate from generation.
 
 ## Check several snapshots
 

@@ -11,6 +11,10 @@ Use [named snapshots](snapshots.md) to check the same predictions against severa
 databases in one command. Single-database suites keep the version 1 format.
 A version 2 suite retains completed results and exits 2 if any snapshot is incomplete.
 
+To work from a test database and a task CSV, [build a suite](build-a-suite.md)
+and [capture your application's predictions](prediction-capture.md). Follow the
+steps below to hand-write YAML or customize an existing suite.
+
 ## Build a first suite
 
 Start with [uv](https://docs.astral.sh/uv/) in an empty directory. If you followed
@@ -18,7 +22,7 @@ Start with [uv](https://docs.astral.sh/uv/) in an empty directory. If you follow
 reuse that directory and skip the `init` line. Keep `$wheel` set in the same Bash session.
 
 ```bash
-wheel=https://github.com/nkmohit/schema-safe-bench/releases/download/v0.4.0/schema_safe_bench-0.4.0-py3-none-any.whl
+wheel=https://github.com/nkmohit/schema-safe-bench/releases/download/v0.5.0/schema_safe_bench-0.5.0-py3-none-any.whl
 uvx --python 3.12 --from "$wheel" schema-safe-bench init --example shop
 ```
 
@@ -121,7 +125,7 @@ lockfile or SchemaSafeBench checkout.
 - name: Check SQL regressions
   shell: bash
   env:
-    WHEEL: https://github.com/nkmohit/schema-safe-bench/releases/download/v0.4.0/schema_safe_bench-0.4.0-py3-none-any.whl
+    WHEEL: https://github.com/nkmohit/schema-safe-bench/releases/download/v0.5.0/schema_safe_bench-0.5.0-py3-none-any.whl
   run: |
     uvx --python 3.12 --from "$WHEEL" schema-safe-bench check \
       --suite fixtures/suite.yaml \
