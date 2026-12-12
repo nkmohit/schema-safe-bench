@@ -4,6 +4,29 @@ set -euo pipefail
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 uv build --out-dir "$work/dist"
+# Enforce the publication boundary on the built artifacts, including untracked files.
+python3 - "$work/dist" <<'PY'
+import sys
+import tarfile
+import zipfile
+from pathlib import Path, PurePosixPath
+
+dist = Path(sys.argv[1])
+metadata = {".gitignore", "CITATION.cff", "CHANGELOG.md", "LICENSE", "README.md",
+            "pyproject.toml", "PKG-INFO"}
+with tarfile.open(next(dist.glob("*.tar.gz"))) as src:
+    for member in src:
+        if member.isdir():
+            continue
+        path = PurePosixPath(*PurePosixPath(member.name).parts[1:])
+        source = path.is_relative_to("src/schema_safe_bench") and path.suffix == ".py"
+        assert member.isfile() and (source or str(path) in metadata), member.name
+with zipfile.ZipFile(next(dist.glob("*.whl"))) as wheel:
+    for name in wheel.namelist():
+        path = PurePosixPath(name)
+        source = path.is_relative_to("schema_safe_bench") and path.suffix == ".py"
+        assert source or path.parts[0].endswith(".dist-info"), name
+PY
 uv venv --python 3.12 "$work/env"
 uv pip install --python "$work/env/bin/python" "$work"/dist/*.whl
 unset PYTHONPATH

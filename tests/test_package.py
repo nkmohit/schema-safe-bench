@@ -1,5 +1,7 @@
+from importlib.metadata import version
 from pathlib import Path
 
+import yaml
 from typer.testing import CliRunner
 
 from schema_safe_bench import __version__
@@ -7,7 +9,8 @@ from schema_safe_bench.cli import app
 
 
 def test_package_version() -> None:
-    assert __version__ == "0.1.0"
+    citation = yaml.safe_load(Path("CITATION.cff").read_text())
+    assert __version__ == version("schema-safe-bench") == citation["version"]
 
 
 def test_doctor_command() -> None:

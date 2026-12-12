@@ -1,0 +1,35 @@
+# Changelog
+
+## 0.2.0 · 2026-12-12
+
+### Local SQL regression checks
+
+- Run `schema-safe-bench demo` to see a revenue regression despite two identical scores.
+  Use `init --example shop` to get an editable synthetic database and prediction files.
+- Compare saved predictions with `check` or `schema_safe_bench.check.check_suite`.
+  A lost match fails CI even when a different task improves. Unusable inputs exit 2.
+  Choose duplicate-sensitive, ordered or set equality per task.
+- Write an offline interactive HTML comparison or JSON report. Both retain IDs and
+  a suite fingerprint. Neither contains SQL, questions or database rows.
+- Explore how a second retail fixture reveals a join that double-counts shipping.
+  See [the example](examples/retail/README.md) and [suite guide](docs/local-suites.md).
+
+### Research and compatibility
+
+- Mark incomplete comparisons unavailable and reject stale evidence hashes,
+  incompatible task pairs and truncated verification results. The historical smoke
+  files remain unchanged. Recomputed reports for B3 and B5 flag task 637.
+- Resolve implicit SQLite foreign keys, preserve canonical column names, handle
+  tokenization errors and verify B4 outputs before repair or abstention. Corrected
+  join hints may invalidate a recorded prompt digest. Local suites run original
+  validated SQLite text. The BIRD study retains SQL rendering for compatibility.
+- Use the [offline audit](docs/smoke-audit.md) to reproduce the historical lexical
+  contexts and review validator changes. See [migration notes](docs/evaluation-v2.md).
+- Require Pydantic 2.12+ and Typer 0.26.8+ on Python 3.12. Check wheel installation
+  outside a checkout. Restrict source distributions to code and package metadata.
+
+## 0.1.0 · Research baseline
+
+Initial BIRD Mini-Dev research implementation, eight 20-question smoke runs,
+paired comparisons and a full-study readiness report. The 500-task evaluation remains
+incomplete. No full-study score is claimed.
