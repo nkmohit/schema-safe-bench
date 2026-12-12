@@ -7,7 +7,8 @@ Use the same questions for both runs. Keep reference queries in the evaluator.
 
 With SchemaSafeBench 0.5.0 or later installed in Python 3.12, follow
 [Build a suite](build-a-suite.md) through the paid orders example. In the
-generated `evaluation/` directory, save this code as `capture.py`.
+generated `evaluation/` directory, save this code as `capture.py`. Run the following
+commands from inside `evaluation/`.
 
 ```python
 from pathlib import Path
@@ -38,11 +39,11 @@ Run the application and check the saved predictions.
 ```bash
 python capture.py
 schema-safe-bench check --suite suite.yaml \
-  --baseline before.json --candidate after.json --html review.html
+  --baseline before.json --candidate after.json --html capture.html
 ```
 
 Expect **exit 1**. The broader rule matches “What is the total amount of paid
-orders?” but drops the paid filter. Open `review.html` to inspect the lost
+orders?” but drops the paid filter. Open `capture.html` to inspect the lost
 match on `paid`. To verify a fix, handle paid orders first, capture the revised
 function to a fresh file and compare it against the original `before.json`.
 

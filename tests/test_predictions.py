@@ -89,7 +89,7 @@ def test_occupied_destination_stops_before_prediction(questions, tmp_path, occup
         assert output.is_symlink() and not output.exists()
 
 
-@pytest.mark.parametrize("bad", [None, 123, " ", "\ud800", RuntimeError("SECRET")])
+@pytest.mark.parametrize("bad", [None, 123, " ", "\x1c", "\ud800", RuntimeError("SECRET")])
 def test_callback_failure_is_redacted_and_does_not_publish(questions, tmp_path, bad):
     predict = Mock(side_effect=["SELECT 'SECRET'", bad])
     with pytest.raises(CheckError, match="007") as error:

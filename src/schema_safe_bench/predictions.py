@@ -60,6 +60,9 @@ def save_predictions(questions: Path, output: Path, predict: Callable[[str], str
                 raise CheckError(f"Prediction failed for task {task_id}") from None
             try:
                 _ANSWER.validate_python(answer, strict=True)
+                # Match the checker for Python-only whitespace such as U+001C.
+                if not answer.strip():
+                    raise ValueError
             except ValueError:
                 raise CheckError(f"Expected SQL or ABSTAIN for task {task_id}") from None
             # Preserve the exact response, including invalid SQL, for scoring.
