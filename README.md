@@ -8,11 +8,16 @@
 of saved SQL predictions against trusted reference queries on a local SQLite fixture.
 See which answers broke, even when the overall score stayed flat.
 
-[Studio](docs/studio.md) · [Agent skill](docs/agent-skill.md) · [Releases](https://github.com/nkmohit/schema-safe-bench/releases) · [Build a suite](docs/build-a-suite.md) · [Use in CI](docs/local-suites.md#use-in-ci) ·
+[Interactive demo](https://nkmohit.github.io/schema-safe-bench/) · [Studio](docs/studio.md) · [Agent skill](docs/agent-skill.md) · [Releases](https://github.com/nkmohit/schema-safe-bench/releases) · [Build a suite](docs/build-a-suite.md) · [Use in CI](docs/local-suites.md#use-in-ci) ·
 [Python API](docs/local-suites.md#python-api) · [Research](#bird-mini-dev-research) ·
 [Contribute](CONTRIBUTING.md)
 
 ## Try it
+
+[**Run the interactive demo in your browser**](https://nkmohit.github.io/schema-safe-bench/).
+Restore a missing filter to fix a revenue total, or switch to shipping fees
+and see how splitting one order exposes a double count. Both examples use
+recorded results from synthetic SQLite fixtures. No account or installation is needed.
 
 [Download the interactive Studio preview](https://github.com/nkmohit/schema-safe-bench/releases/download/v0.5.0/studio.html)
 and open it in your browser. Select **paid**, then **Preview revenue fix**.
@@ -49,7 +54,14 @@ private and press Ctrl+C in the terminal to stop it. [Use your own suite](docs/s
 for a synthetic Python application, reviewed task CSV and [walkthrough](examples/paid-orders/README.md).
 No model key is needed.
 
+For [LangChain and LlamaIndex](docs/frameworks.md), try the
+[framework examples](https://nkmohit.github.io/schema-safe-bench/frameworks.zip).
+Both use real framework components and deterministic local generators.
+
 ### Use a coding agent
+
+Install from the [Claude Code marketplace](docs/agent-skill.md#install-through-the-claude-code-marketplace)
+hosted by this repository or use the portable skill ZIP.
 
 [Download the SQL Regression Check skill](https://github.com/nkmohit/schema-safe-bench/releases/download/v0.5.0/sql-regression-check.zip)
 and follow the [project installation guide](docs/agent-skill.md). Try this prompt
