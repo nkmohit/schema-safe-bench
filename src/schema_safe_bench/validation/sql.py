@@ -1,7 +1,8 @@
 """Parser-backed SQLite read-query validation."""
 
 from sqlglot import exp, parse
-from sqlglot.errors import ParseError, TokenError
+from sqlglot.errors import ParseError, SqlglotError, TokenError
+from sqlglot.optimizer.qualify import qualify
 
 from schema_safe_bench.models import Catalog, ValidationIssue, ValidationResult
 
@@ -37,6 +38,9 @@ class SqlValidator:
             ]
         except (ParseError, TokenError) as exc:
             return self._invalid("parse_error", str(exc))
+        # SQLGlot represents comments following a terminator as a Semicolon node.
+        if self.preserve_input and statements and isinstance(statements[-1], exp.Semicolon):
+            statements.pop()
         if len(statements) != 1:
             return self._invalid("statement_count", "Exactly one SQL statement is required")
 
@@ -142,6 +146,26 @@ class SqlValidator:
                         f"{table_name}.{available_columns[table_name][name.casefold()]}"
                         for table_name in matching_tables
                     )
+
+        if (
+            self.preserve_input
+            and virtual_columns
+            and issues
+            and all(issue.code == "unknown_column" for issue in issues)
+        ):
+            # The flat lookup above misses unqualified CTE outputs and columns
+            # inherited from a wildcard alongside named projections. Resolve
+            # these against the catalog in scope, without rewriting submitted SQL.
+            schema = {
+                name: dict.fromkeys(columns, "UNKNOWN")
+                for name, columns in available_columns.items()
+            }
+            try:
+                qualify(statement.copy(), dialect="sqlite", schema=schema, infer_schema=False)
+            except SqlglotError:
+                pass
+            else:
+                issues.clear()
 
         if issues:
             return ValidationResult(

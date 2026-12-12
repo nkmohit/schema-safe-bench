@@ -57,24 +57,36 @@ def _resolve_foreign_keys(
     return keys
 
 
-def extract_catalog(path: Path, *, db_id: str | None = None) -> Catalog:
-    """Extract tables, columns, primary keys, and foreign keys without row data."""
+def extract_catalog(path: Path, *, db_id: str | None = None, local_suite: bool = False) -> Catalog:
+    """Extract schema without row data. Only local suites include views and generated columns."""
     with closing(_connect_read_only(path)) as connection:
         table_rows = connection.execute(
             """
-            SELECT name
+            SELECT name, type
             FROM sqlite_schema
-            WHERE type = 'table' AND name NOT LIKE 'sqlite_%'
+            WHERE (type = 'table' OR (? AND type = 'view')) AND name NOT LIKE 'sqlite_%'
             ORDER BY name COLLATE NOCASE
-            """
+            """,
+            (local_suite,),
         ).fetchall()
         tables: dict[str, Table] = {}
         foreign_keys: dict[str, list[sqlite3.Row]] = {}
+        # xinfo distinguishes ordinary (0), hidden virtual-table (1), and
+        # generated columns (2 or 3). Keep hidden columns out of both modes.
+        column_query = (
+            "SELECT * FROM pragma_table_xinfo(?) WHERE hidden IN (0, 2, 3)"
+            if local_suite
+            else "SELECT * FROM pragma_table_info(?)"
+        )
         for table_row in table_rows:
             name = str(table_row["name"])
-            column_rows = connection.execute(
-                "SELECT * FROM pragma_table_info(?)", (name,)
-            ).fetchall()
+            try:
+                column_rows = connection.execute(column_query, (name,)).fetchall()
+            except sqlite3.OperationalError as exc:
+                # Broken views can coexist with unrelated, usable tables.
+                if table_row["type"] == "view" and exc.sqlite_errorcode == sqlite3.SQLITE_ERROR:
+                    continue
+                raise
             foreign_keys[name] = connection.execute(
                 "SELECT * FROM pragma_foreign_key_list(?)", (name,)
             ).fetchall()
