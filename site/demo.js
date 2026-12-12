@@ -38,7 +38,8 @@ function show(name) {
     ? (match ? "Split a line" : "Combine lines")
     : (match ? "Remove filter" : "Restore filter");
   byId("detail").href = shipping ? "./retail.html" : "./studio.html";
-  byId("detail").firstChild.textContent = shipping ? "See snapshots " : "See all tasks ";
+  byId("detail").firstChild.textContent = shipping
+    ? "See snapshots " : (match ? "See original run " : "See all tasks ");
   byId("announcement").textContent = [
     byId("question").textContent, byId("status").textContent,
     "Baseline " + byId("baseline").textContent, "Candidate " + byId("candidate").textContent,
