@@ -14,7 +14,7 @@ Start with [uv](https://docs.astral.sh/uv/) in an empty directory. If you follow
 reuse that directory and skip the `init` line. Keep `$wheel` set in the same Bash session.
 
 ```bash
-wheel=https://github.com/nkmohit/schema-safe-bench/releases/download/v0.2.0/schema_safe_bench-0.2.0-py3-none-any.whl
+wheel=https://github.com/nkmohit/schema-safe-bench/releases/download/v0.2.1/schema_safe_bench-0.2.1-py3-none-any.whl
 uvx --python 3.12 --from "$wheel" schema-safe-bench init --example shop
 ```
 
@@ -117,7 +117,7 @@ lockfile or SchemaSafeBench checkout.
 - name: Check SQL regressions
   shell: bash
   env:
-    WHEEL: https://github.com/nkmohit/schema-safe-bench/releases/download/v0.2.0/schema_safe_bench-0.2.0-py3-none-any.whl
+    WHEEL: https://github.com/nkmohit/schema-safe-bench/releases/download/v0.2.1/schema_safe_bench-0.2.1-py3-none-any.whl
   run: |
     uvx --python 3.12 --from "$WHEEL" schema-safe-bench check \
       --suite fixtures/suite.yaml \

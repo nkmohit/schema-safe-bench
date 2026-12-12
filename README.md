@@ -19,11 +19,14 @@ commands in the same terminal. The first run downloads the release and its
 dependencies. The checks use local data and need no API key.
 
 ```bash
-wheel=https://github.com/nkmohit/schema-safe-bench/releases/download/v0.2.0/schema_safe_bench-0.2.0-py3-none-any.whl
+wheel=https://github.com/nkmohit/schema-safe-bench/releases/download/v0.2.1/schema_safe_bench-0.2.1-py3-none-any.whl
 uvx --python 3.12 --from "$wheel" schema-safe-bench demo --html shop.html
 ```
 
 Open `shop.html` in a browser. Use a fresh report path for each run.
+You can also [download the sample HTML report](https://github.com/nkmohit/schema-safe-bench/releases/download/v0.2.1/shop.html)
+and explore it offline without installing Python.
+
 In this synthetic shop, **both versions score 3/5**. The candidate fixes refund
 counting but includes a refunded order in paid revenue, changing the answer
 from **50 to 140**. It also drops a repeated customer name. The report flags

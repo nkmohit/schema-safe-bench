@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.2.1 · 2026-12-12
+
+- Keep valid SQLite baselines eligible for regression checks when they use
+  named CTE columns, wildcard projections, trailing comments, views or generated
+  columns. These cases could hide a lost match in 0.2.0.
+- Remove SQL context from unsupported-syntax warnings in local checks. If you
+  used 0.2.0 in CI, check access to earlier logs before sharing them.
+  Excessive SQL nesting now returns exit 2 with the task ID.
+- Identify interrupted queries by the SQLite result code. An ordinary query
+  error containing the word "interrupted" no longer stops the whole comparison.
+- Request interruption at the configured SQLite step budget. Earlier releases
+  allowed an extra callback interval. Near-limit queries may now return an
+  incomplete result. See [execution limits](docs/safety-policy.md) before
+  comparing runs from different versions.
+- Use `schema-safe-bench --version` to identify the installed release.
+- Run the [quick start and CI examples](docs/local-suites.md) directly from a
+  published wheel. Download the self-contained shop report from the release.
+- Replay the B3 and B5 predictions for [question 414](docs/smoke-audit.md)
+  with set and duplicate-sensitive comparison. Historical results are unchanged.
+
 ## 0.2.0 · 2026-12-12
 
 ### Local SQL regression checks
