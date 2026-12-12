@@ -163,6 +163,8 @@ input[type=radio],input[type=checkbox] {accent-color:var(--accent);width:16px;he
 <h2>Check your fixture</h2>
 <p>Export before closing this tab. Keep <code>tasks.csv</code> private and open it only as plain text.
 The worksheet never runs SQL. Use the CLI on an approved SQLite test copy to confirm that each query pair gives different results.</p>
+<p>For the paid example, run <code>schema-safe-bench init --example shop</code> and replace
+<code>fixture.sqlite</code> below with <code>shop/shop.sqlite</code>.</p>
 <code>schema-safe-bench suite create --database fixture.sqlite --tasks tasks.csv --output evaluation --reviewed</code>
 </section>
 </main>
@@ -251,6 +253,11 @@ function verify(index, needsReview) {
     return error("task_id", "Use 1–128 letters (A–Z, a–z), digits, periods, underscores or hyphens.");
   if (tasks.some(other => other !== task && other.task_id === task.task_id))
     return error("task_id", "Give each task a unique ID.");
+  for (const key of ["question", "reference_sql", "counterexample_sql"]) {
+    const limit = key === "question" ? 131072 : 20000;
+    if (Array.from(task[key]).length > limit)
+      return error(key, "Shorten this field to " + limit + " characters or fewer.");
+  }
   if (!task.question.trim()) return error("question", "Write a question for this task.");
   if (!task.reference_sql.trim()) return error("reference_sql", "Provide a trusted reference query.");
   if (!task.counterexample_sql.trim() || task.reference_sql.trim() === task.counterexample_sql.trim())
