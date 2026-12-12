@@ -117,6 +117,92 @@ def exercise(page, *, live: bool, root: Path) -> None:
     expect(page.locator("#back")).to_be_hidden()
 
 
+def exercise_snapshots(page, root: Path, cli: Path) -> None:
+    """Review a saved run on two fixtures with one incomplete comparison."""
+    from playwright.sync_api import expect
+
+    fixture = root / "retail"
+    subprocess.run([cli, "init", "--example", "retail", "--output", fixture], cwd=root, check=True)
+    standalone = root / "comparison.html"
+    report = root / "snapshots.json"
+    result = subprocess.run(
+        [
+            cli,
+            "check",
+            "--suite",
+            fixture / "suite.yaml",
+            "--baseline",
+            fixture / "baseline.json",
+            "--candidate",
+            fixture / "candidate.json",
+            "--json",
+            report,
+            "--html",
+            standalone,
+        ],
+        cwd=root,
+    )
+    assert result.returncode == 1
+    group = json.loads(report.read_text())
+    snapshots = {item["snapshot_id"]: item for item in group["snapshots"]}
+    entries = [
+        snapshots["single"],
+        snapshots["split"],
+        {"snapshot_id": "x" * 128, "error": "PRIVATE"},
+    ]
+
+    def open_group(snapshots):
+        path = root / "input.json"
+        path.write_text(json.dumps(group | {"snapshots": snapshots}))
+        page.locator("#file").set_input_files(path)
+
+    open_group(entries)
+    expect(page.locator("#snapshots")).to_be_visible()
+    expect(page.locator("#summary")).to_contain_text("1 incomplete")
+    expect(page.locator("#lost")).to_have_text("1")
+    expect(page.locator("#task")).to_have_text("tea-shipping")
+    page.get_by_role("button", name=re.compile("single")).click()
+    expect(page.locator("#lost")).to_have_text("0")
+    expect(page.locator("#summary")).to_contain_text("1 regression")
+    expect(page.locator("#summary")).to_contain_text("1 incomplete")
+    expect(page.locator("#queries")).to_be_hidden()
+    assert "PRIVATE" not in page.locator("body").inner_text()
+    page.set_viewport_size({"width": 320, "height": 820})
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.set_viewport_size({"width": 1360, "height": 940})
+    with page.expect_download() as download:
+        page.locator("#export").click()
+    exported = root / "export.json"
+    download.value.save_as(exported)
+    entries_out = json.loads(exported.read_text())["snapshots"]
+    assert len(entries_out) == 3 and entries_out[1] == snapshots["split"]
+    assert "PRIVATE" not in exported.read_text() and entries_out[2]["error"]
+
+    open_group([entries[0], entries[0]])
+    expect(page.locator("#banner")).to_be_visible()
+    expect(page.locator("#summary")).to_contain_text("1 incomplete")
+    expect(page.locator("#lost")).to_have_text("0")
+    open_group([entries[2]])
+    expect(page.locator("#banner")).to_be_hidden()
+    expect(page.locator("#workspace")).to_be_hidden()
+    expect(page.locator("#summary")).to_contain_text("1 incomplete")
+    page.locator("#back").click()
+    expect(page.locator("#snapshots")).to_be_hidden()
+    expect(page.locator("#lost")).to_have_text("1")
+
+    # The standalone report must work without a demo or a server.
+    page.goto(standalone.as_uri())
+    expect(page.locator("#snapshots")).to_be_visible()
+    expect(page.locator("#back")).to_be_hidden()
+    expect(page.locator("#lost")).to_have_text("1")
+    path = root / "input.json"
+    path.write_text(json.dumps(snapshots["single"]["report"]))
+    page.locator("#file").set_input_files(path)
+    expect(page.locator("#snapshots")).to_be_hidden()
+    expect(page.locator("#lost")).to_have_text("0")
+    expect(page.locator("#back")).to_be_hidden()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cli", type=Path, required=True, help="Trusted schema-safe-bench binary")
@@ -138,7 +224,13 @@ def main() -> None:
             ) as browser,
         ):
             errors = []
-            allowed = {preview, url, url + "state", url + "check"}
+            allowed = {
+                preview,
+                url,
+                url + "state",
+                url + "check",
+                (root / "comparison.html").as_uri(),
+            }
 
             def local_only(route):
                 if route.request.url in allowed:
@@ -156,6 +248,8 @@ def main() -> None:
                 print(f"Checking {mode} Studio")
                 page.goto(target)
                 exercise(page, live=mode == "live", root=root)
+                if mode == "preview":
+                    exercise_snapshots(page, root, cli)
                 assert not errors, errors
             print("Studio browser checks passed")
 
