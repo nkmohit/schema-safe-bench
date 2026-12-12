@@ -154,7 +154,8 @@ def _publish_check(
                     path.unlink()
         raise
     for path in outputs:
-        typer.echo(f"Wrote {path}")
+        target = resolved[path] if ".." in path.parts else path
+        typer.echo(f"Wrote {target}")
 
     total = report["tasks"]
     typer.echo(

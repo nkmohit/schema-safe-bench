@@ -159,3 +159,12 @@ def test_late_destination_collision_does_not_publish_partial_reports(shop, tmp_p
     assert summary.read_text() == "keep this report"
     assert not comparison.exists() and not html.exists()
     assert "Wrote " not in result.output
+
+
+def test_report_message_points_to_readable_path(shop, tmp_path):
+    html = tmp_path / "out.html"
+    summary = tmp_path / "summary.md"
+    result = _check(shop, "--html", html, "--summary", html / ".." / summary.name)
+    assert result.exit_code == 1
+    assert f"Wrote {summary.resolve()}" in result.output
+    assert summary.is_file()
