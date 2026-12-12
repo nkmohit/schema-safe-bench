@@ -107,3 +107,27 @@ For the underlying design, see [Codex subagents](https://developers.openai.com/c
    and all three check exit codes. For a broken release, document the affected
    versions and ship the correction under a new version. Never replace a published
    binary under the same version.
+5. For PyPI, [verify the released archives](publishing.md) before using the
+   separate trusted publishing workflow. Update the plugin version in
+   `skills/sql-regression-check/.claude-plugin/plugin.json` when the skill changes.
+
+## Public website
+
+[GitHub Pages](https://nkmohit.github.io/schema-safe-bench/) serves the build
+from the protected main branch. CI tests the public demo, Studio and worksheet
+in Chrome on pull requests. Only pushes to main can stage the site, and both
+required jobs must succeed before deployment. Restrict the `github-pages`
+environment to the `main` branch and configure Pages to use GitHub Actions.
+
+Rebuild locally from the repository root into a fresh directory.
+
+```bash
+uv run --locked python scripts/build_site.py dist/site
+uv run --locked --group browser python scripts/test_site_browser.py dist/site/index.html --channel chrome
+```
+
+Open `dist/site/index.html` in a browser. The builder copies an explicit set of
+assets, regenerates the two synthetic reports, and packages only the four
+framework example files and license. Keep private results out of the build.
+When changing the examples, recheck both the recorded numbers and download
+links. Revert a broken change through a PR to redeploy the previous version.
