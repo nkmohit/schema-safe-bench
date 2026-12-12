@@ -37,6 +37,19 @@ class _InputsChanged(Exception):
     """The browser and checker no longer share the same inputs."""
 
 
+def build_state(suite: Path, baseline: Path, candidate: Path, *, demo: bool) -> dict:
+    """Prepare the comparison and editable input maps without binding a socket."""
+    spec, _ = _load_suite(suite)
+    questions = {task.task_id: task.question for task in spec.tasks}
+    return {
+        "demo": demo,
+        "questions": questions,
+        "baseline": _predictions(baseline, set(questions), "baseline"),
+        "candidate": _predictions(candidate, set(questions), "candidate"),
+        "report": check_suite(suite, baseline, candidate),
+    }
+
+
 class StudioServer(ThreadingHTTPServer):
     # Browser preconnections must not block other requests. Wait for checks
     # to finish on shutdown before deleting the temporary shop directory.
@@ -50,15 +63,7 @@ class StudioServer(ThreadingHTTPServer):
         self.prefix = f"/{secrets.token_urlsafe(32)}/"
         self._original = self._input_hashes()
         original_candidate = file_sha256(candidate)
-        spec, _ = _load_suite(suite)
-        questions = {task.task_id: task.question for task in spec.tasks}
-        self.state = {
-            "demo": demo,
-            "questions": questions,
-            "baseline": _predictions(baseline, set(questions), "baseline"),
-            "candidate": _predictions(candidate, set(questions), "candidate"),
-            "report": check_suite(suite, baseline, candidate),
-        }
+        self.state = build_state(suite, baseline, candidate, demo=demo)
         if self._original != self._input_hashes() or original_candidate != file_sha256(candidate):
             raise CheckError("Inputs changed during startup. Restart Studio.")
         super().__init__(("127.0.0.1", 0), _Handler)

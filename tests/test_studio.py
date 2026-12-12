@@ -27,8 +27,7 @@ def inputs(root):
 
 
 @pytest.fixture
-def live(shop, monkeypatch):
-    monkeypatch.setattr(server, "_page", lambda: b"<html>Studio</html>")
+def live(shop):
     with server.StudioServer(*inputs(shop), demo=False) as httpd:
         worker = Thread(target=httpd.serve_forever, kwargs={"poll_interval": 0.01})
         worker.start()
@@ -62,7 +61,9 @@ def request(httpd, route="state", *, body=None, headers=None, method=None):
 def test_local_session_exposes_only_editable_inputs_and_report(shop, live, capsys):
     assert live.server_address[0] == "127.0.0.1"
     assert live.prefix.startswith("/") and live.prefix.endswith("/") and len(live.prefix) >= 32
-    assert request(live, "") == (200, b"<html>Studio</html>")
+    page_status, html = request(live, "")
+    assert page_status == 200 and b"SchemaSafeBench Studio" in html
+    assert b"SELECT MAX(amount)" not in html and b"Asha" not in html
     status, state = request(live)
     assert status == 200
     assert state.keys() == {"demo", "questions", "baseline", "candidate", "report"}
