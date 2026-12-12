@@ -223,3 +223,19 @@ def test_rollback_preserves_replaced_output(project, monkeypatch):
     assert (project / "questions.json").read_text() == "keep"
     assert (project / "suite.yaml").read_text() == "another suite"
     assert not (project / "fixture.sqlite").exists()
+
+
+def test_fixture_collision_names_destination(project, monkeypatch):
+    from schema_safe_bench import builder
+
+    link = builder.os.link
+
+    def collide(source, destination):
+        destination.write_bytes(b"keep")
+        link(source, destination)
+
+    monkeypatch.setattr(builder.os, "link", collide)
+    result = build()
+    assert result.exit_code == 2
+    assert f"Output already exists: {project / 'fixture.sqlite'}" in result.output
+    assert (project / "fixture.sqlite").read_bytes() == b"keep"

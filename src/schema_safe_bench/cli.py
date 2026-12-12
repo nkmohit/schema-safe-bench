@@ -102,7 +102,7 @@ def _check_errors() -> Iterator[None]:
     except CheckError as exc:
         message = str(exc)
     except FileExistsError as exc:
-        message = f"Output already exists: {exc.filename}"
+        message = f"Output already exists: {exc.filename2 or exc.filename}"
     except OSError as exc:
         message = f"{exc.strerror}: {exc.filename}"
     except (sqlite3.Error, UnicodeError):
