@@ -218,13 +218,17 @@ class SqlValidator:
                     return table
             return None
 
-        # Correlated subqueries can use outer aliases until a local alias shadows one.
+        # SQLite looks for a matching alias *and* column before stopping.
+        # Retain the nearest alias to distinguish a missing column from an unknown source.
+        nearest = None
         while scope is not None:
             table = sources.get((id(scope), qualifier))
             if table is not None:
-                return table
+                if column.name.casefold() in columns[table]:
+                    return table
+                nearest = nearest or table
             scope = scope.find_ancestor(exp.Select)
-        return None
+        return nearest
 
     @staticmethod
     def _virtual_output_columns(statement: exp.Expression) -> dict[str, set[str]]:

@@ -50,7 +50,7 @@ def _load_suite(path: Path) -> tuple[Suite, Path]:
         payload = yaml.load(path.read_text(encoding="utf-8"), Loader=_SuiteLoader)
     except CheckError:
         raise
-    except (yaml.YAMLError, ValueError, OverflowError, RecursionError):
+    except (yaml.YAMLError, ValueError, OverflowError, RecursionError, LookupError, AttributeError):
         raise CheckError("Invalid suite YAML") from None
     try:
         suite = Suite.model_validate(payload)

@@ -415,6 +415,16 @@ def test_research_validation_retains_historical_rejections(shop):
             "match",
         ),
         (
+            "SELECT p.amount FROM orders p WHERE EXISTS ("
+            "SELECT 1 FROM refunds p WHERE p.status='paid')",
+            "match",
+        ),
+        (
+            "SELECT p.amount FROM orders p WHERE EXISTS ("
+            "SELECT 1 FROM refunds p WHERE p.missing='paid')",
+            "invalid",
+        ),
+        (
             "SELECT p.credit FROM orders p UNION ALL SELECT p.credit FROM refunds p",
             "invalid",
         ),
@@ -458,3 +468,12 @@ def test_malformed_inputs_report_redacted_input_error(shop, filename, contents, 
     assert diagnostic in result.output
     assert "SECRET" not in result.output
     assert not output.exists()
+
+
+@pytest.mark.parametrize("value", ["!!bool SECRET", "!!timestamp SECRET", '!!int ""', '!!float ""'])
+def test_invalid_tagged_values_are_redacted(shop, value):
+    (shop / "suite.yaml").write_text(f"suite_id: {value}")
+    result = _check(shop)
+    assert result.exit_code == 2
+    assert "Invalid suite YAML" in result.output
+    assert "SECRET" not in result.output
