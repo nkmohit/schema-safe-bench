@@ -160,3 +160,23 @@ def test_cli_demo_and_all_paths(shop, monkeypatch):
     assert result.exit_code == 0
     assert served[-1].state["demo"] is False
     assert served[-1].prefix != served[0].prefix and len(opened) == 1
+
+
+def test_standalone_preview_contains_only_recorded_shop_examples(tmp_path):
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    script = Path(__file__).resolve().parents[1] / "scripts/build_studio_preview.py"
+    destination = tmp_path / "studio.html"
+    command = [sys.executable, str(script), str(destination)]
+    subprocess.run(command, cwd=tmp_path, check=True)
+    page = destination.read_text(encoding="utf-8")
+    assert "connect-src 'none'" in page and "127.0.0.1" not in page
+    samples = json.loads(page.split('id="samples">', 1)[1].split("</script>", 1)[0])
+    assert samples["original"]["report"]["regressions"] == ["paid"]
+    assert samples["fixed"]["regressions"] == []
+    assert samples["fixed"]["candidate_correct"] == 4
+    assert samples["original"]["report"]["suite_sha256"] == samples["fixed"]["suite_sha256"]
+    assert subprocess.run(command, cwd=tmp_path, capture_output=True).returncode != 0
+    assert destination.read_text(encoding="utf-8") == page
