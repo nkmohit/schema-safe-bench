@@ -7,6 +7,10 @@ SQLite executes the original SQL text. The historical BIRD runner executes a
 rendered form of the parsed SQL. Both paths require the read-only checks.
 A valid SQLite extension that the parser cannot resolve can still be rejected.
 
+Use [named snapshots](snapshots.md) to check the same predictions against several
+databases in one command. Single-database suites keep the version 1 format.
+A version 2 suite retains completed results and exits 2 if any snapshot is incomplete.
+
 ## Build a first suite
 
 Start with [uv](https://docs.astral.sh/uv/) in an empty directory. If you followed
@@ -138,7 +142,8 @@ A regression is any transition from `match` to `different`, `invalid`, `abstaine
 or `execution_error`. An improvement elsewhere cannot cancel it. Two failing
 answers may have different failure modes without triggering the regression gate.
 An invalid or incomplete reference, interrupted prediction or truncated result
-stops the check. `--fail-on never` still surfaces these input and execution problems.
+stops the affected comparison. A group continues with the remaining snapshots.
+`--fail-on never` still surfaces these input and execution problems.
 The standalone `demo` exits 0 when it successfully demonstrates its intentional failure.
 
 The report options are independent. Use fresh paths for each run. The reports

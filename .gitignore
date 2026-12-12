@@ -49,5 +49,6 @@ embeddings/
 
 # Default editable local example and reports
 /shop/
+/retail/
 /report.html
 /report.json

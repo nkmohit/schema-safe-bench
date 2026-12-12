@@ -17,31 +17,37 @@ also fail here because the two qualifying orders paid identical fees.
 
 ## Run locally or in CI
 
-Use Bash from the repository root with Python 3.12 and uv. The example builds
-two synthetic SQLite databases locally. It needs no model or benchmark download.
+With SchemaSafeBench 0.4.0 or later installed, create an editable example
+in a fresh directory. From a source checkout use `uv run --locked` before each
+command. No model, API key or benchmark download is needed.
 
 ```bash
-(
-set -e
-uv sync --locked --dev
-example=examples/retail
-mkdir -p results/local
-work=$(mktemp -d results/local/retail.XXXXXX)
-uv run --locked python "$example/build.py" "$work/fixtures"
-for snapshot in single split; do
-  uv run --locked schema-safe-bench check \
-    --suite "$work/fixtures/$snapshot/suite.yaml" \
-    --baseline "$example/baseline.json" \
-    --candidate "$example/candidate.json" \
-    --json "$work/$snapshot.json" \
-    --html "$work/$snapshot.html"
-done
-)
+schema-safe-bench init --example retail
+schema-safe-bench check \
+  --suite retail/suite.yaml \
+  --baseline retail/baseline.json \
+  --candidate retail/candidate.json \
+  --json results/retail.json \
+  --html results/retail.html \
+  --summary results/retail.md
 ```
 
-**The second check intentionally fails.** The shell exits with status 1 and
-the reports stay in the new directory under `results/local`. For a green run,
-use `baseline.json` for both inputs. An input error exits with status 2.
+**Expected exit code 1.** Open `results/retail.html` and compare the two
+snapshots. The same query matches the reference on `single` and loses that
+match on `split`. Changing their order does not affect the overall result.
+
+The root [version 2 suite](../../docs/snapshots.md) shares its questions and
+prediction files across both snapshots. Each subdirectory also has its own
+version 1 suite, so you can edit SQL in a live session against either snapshot.
+
+```bash
+schema-safe-bench studio --suite retail/split/suite.yaml \
+  --baseline retail/baseline.json --candidate retail/candidate.json
+```
+
+If a database is missing or unusable, the combined check returns 2 and still
+reports outcomes on the other snapshot. Use a fresh report path for each run.
+The original `build.py` entry point uses the same fixture builder.
 
 ## Try a different prediction
 
@@ -58,5 +64,5 @@ before joining.
 
 Use the question and schema as generation inputs. Keep the reference SQL in the
 evaluator. To extend the example, change one data property at a time in
-[build.py](build.py) and keep the suite and predictions fixed. Passing both
+[the fixture builder](../../src/schema_safe_bench/retail.py) and keep the suite and predictions fixed. Passing both
 snapshots demonstrates agreement on these cases alone.

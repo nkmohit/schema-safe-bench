@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import sqlite3
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -29,12 +30,21 @@ class SuiteTask(StrictModel):
     policy: Literal["bag", "set", "ordered"] = "bag"
 
 
-class Suite(StrictModel):
-    format_version: Literal["1"]
+class _SuiteDefinition(StrictModel):
     suite_id: Identifier
-    database: Text
     tasks: list[SuiteTask] = Field(min_length=1)
     execution: ExecutionLimits = Field(default_factory=ExecutionLimits)
+
+
+class Suite(_SuiteDefinition):
+    format_version: Literal["1"]
+    database: Text
+
+
+class SnapshotSuite(_SuiteDefinition):
+    format_version: Literal["2"]
+    # Never coerce a YAML binary key into a duplicate snapshot name.
+    snapshots: dict[Annotated[Identifier, Field(strict=True)], Text] = Field(min_length=1)
 
 
 class _SuiteLoader(yaml.SafeLoader):
@@ -45,21 +55,32 @@ class _SuiteLoader(yaml.SafeLoader):
         return mapping
 
 
-def _load_suite(path: Path) -> tuple[Suite, Path]:
+def _read_suite(path: Path) -> Suite | SnapshotSuite:
     try:
         payload = yaml.load(path.read_text(encoding="utf-8"), Loader=_SuiteLoader)
     except CheckError:
         raise
+    except OSError:
+        raise CheckError("Cannot read suite YAML") from None
     except (yaml.YAMLError, ValueError, OverflowError, RecursionError, LookupError, AttributeError):
         raise CheckError("Invalid suite YAML") from None
+    model = (
+        SnapshotSuite
+        if isinstance(payload, dict) and payload.get("format_version") == "2"
+        else Suite
+    )
     try:
-        suite = Suite.model_validate(payload)
+        suite = model.model_validate(payload)
     except ValidationError as error:
         # Do not echo input values, unknown user keys, questions or SQL in CI output.
+        location = error.errors()[0]["loc"]
+        if location[:1] == ("snapshots",):
+            # The remaining location includes a user-supplied snapshot key.
+            raise CheckError("Invalid suite field: snapshots") from None
         fields = [
             str(key)
-            for key in error.errors()[0]["loc"]
-            if key in Suite.model_fields
+            for key in location
+            if key in model.model_fields
             or key in SuiteTask.model_fields
             or key in ExecutionLimits.model_fields
             or isinstance(key, int)
@@ -67,15 +88,29 @@ def _load_suite(path: Path) -> tuple[Suite, Path]:
         raise CheckError(f"Invalid suite field: {'.'.join(fields) or 'root'}") from None
     if len({t.task_id for t in suite.tasks}) != len(suite.tasks):
         raise CheckError("Duplicate task ID in suite")
-    root = path.resolve().parent
-    if "\x00" in suite.database:
+    return suite
+
+
+def _database_path(root: Path, name: str) -> Path:
+    if "\x00" in name:
         raise CheckError("Invalid database path")
-    database = (root / suite.database).resolve()
-    if Path(suite.database).is_absolute() or not database.is_relative_to(root):
+    try:
+        database = (root / name).resolve()
+    except (OSError, RuntimeError):
+        raise CheckError("Cannot resolve database path") from None
+    if Path(name).is_absolute() or not database.is_relative_to(root):
         raise CheckError("Database must be a relative path inside the suite directory")
     if not database.is_file():
         raise CheckError("Suite database does not exist")
-    return suite, database
+    return database
+
+
+def _load_suite(path: Path) -> tuple[Suite, Path]:
+    """Live Studio edits a single database. Saved reports support multiple snapshots."""
+    suite = _read_suite(path)
+    if isinstance(suite, SnapshotSuite):
+        raise CheckError("Use check --json for multiple snapshots, then open the report in Studio.")
+    return suite, _database_path(path.resolve().parent, suite.database)
 
 
 def _predictions(path: Path, ids: set[str], label: str) -> dict[str, str]:
@@ -89,6 +124,8 @@ def _predictions(path: Path, ids: set[str], label: str) -> dict[str, str]:
         data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique)
     except CheckError:
         raise
+    except OSError:
+        raise CheckError(f"Cannot read {label} JSON") from None
     except (ValueError, RecursionError):
         raise CheckError(f"Invalid {label} JSON") from None
     if not isinstance(data, dict):
@@ -156,15 +193,48 @@ def _score(
 def check_suite(suite: Path, baseline: Path, candidate: Path) -> dict:
     """Score two complete prediction files, returning a redacted, JSON-ready report.
 
-    Paths are local files. The database path in the YAML resolves beside the suite.
-    Only suite and task IDs, the suite fingerprint, counts and verdicts are exported.
+    Version 1 scores a single database. Version 2 returns an ordered list of
+    named snapshots, each with a version 1 report or a redacted error. Invalid
+    shared inputs raise CheckError before any snapshot is evaluated.
     """
-    spec, database = _load_suite(suite)
+    spec = _read_suite(suite)
+    root = suite.resolve().parent
     ids = {t.task_id for t in spec.tasks}
     before = _predictions(baseline, ids, "baseline")
     after = _predictions(candidate, ids, "candidate")
+    if isinstance(spec, Suite):
+        return _compare(spec, _database_path(root, spec.database), before, after)
+
+    snapshots = []
+    for name, filename in spec.snapshots.items():
+        try:
+            database = _database_path(root, filename)
+            report = _compare(spec, database, before, after, snapshot_id=name)
+        except CheckError as exc:
+            snapshots.append({"snapshot_id": name, "error": str(exc)})
+        except (OSError, sqlite3.Error, UnicodeError):
+            # Driver and filesystem errors may include file paths or private schema details.
+            snapshots.append({"snapshot_id": name, "error": "Cannot read SQLite snapshot"})
+        else:
+            snapshots.append({"snapshot_id": name, "report": report})
+    return {"format_version": "2", "suite_id": spec.suite_id, "snapshots": snapshots}
+
+
+def _compare(
+    spec: Suite | SnapshotSuite,
+    database: Path,
+    before: dict[str, str],
+    after: dict[str, str],
+    *,
+    snapshot_id: str | None = None,
+) -> dict:
     digest = _database_digest(database)
-    identity = {"suite": spec.model_dump(mode="json"), "database_sha256": digest}
+    # A sibling snapshot's name, position or path must not affect this fingerprint.
+    definition = spec.model_dump(mode="json", exclude={"snapshots"})
+    if isinstance(spec, SnapshotSuite):
+        assert snapshot_id is not None
+        definition.update(snapshot_id=snapshot_id, database=spec.snapshots[snapshot_id])
+    identity = {"suite": definition, "database_sha256": digest}
     encoded = json.dumps(identity, sort_keys=True, separators=(",", ":")).encode()
     try:
         validator = SqlValidator(extract_catalog(database, local_suite=True), preserve_input=True)

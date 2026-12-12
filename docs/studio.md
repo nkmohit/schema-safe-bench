@@ -6,6 +6,11 @@ and SQL, so keep the window and its URL private.
 
 ![The shop baseline and candidate both score 60 percent. Studio highlights the lost revenue match and shows the missing condition.](assets/studio.png)
 
+For [multiple snapshots](snapshots.md), open the JSON report in Studio or open the
+generated HTML directly. Select a snapshot to see its tasks. The combined report
+is read-only. Use a single-database suite to edit SQL and rerun the combined check
+with the updated predictions.
+
 ## Run the shop
 
 From a [source checkout](../README.md#run-from-source), use the following command.
@@ -49,9 +54,11 @@ alone leaves the process running.
   Keep that file private. **Export JSON** downloads the completed report with
   IDs, scores, outcomes and a fingerprint. Check those identifiers before sharing.
   Exports are disabled for pending edits or a failed rerun.
-- **Open report** accepts a version 1 JSON comparison up to 8 MiB. It shows saved
+- **Open report** accepts a version 1 or 2 JSON comparison up to 8 MiB. It shows saved
   verdicts without running SQL. It cannot recover queries, questions or raw rows.
-  An imported report is a snapshot supplied by the user, not proof of a CI run.
+  For a group, **Export JSON** includes every snapshot ID and replaces detailed
+  error messages with “Incomplete check”. Keep the original for diagnosis.
+  Verify the source of any imported report before relying on it as CI evidence.
 
 ## Use without Python
 
