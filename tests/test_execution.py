@@ -37,6 +37,31 @@ def test_execution_reports_missing_database(tmp_path: Path) -> None:
     assert result.error_type == "database_not_found"
 
 
+def test_missing_function_named_interrupted_is_an_execution_error(sample_database: Path) -> None:
+    validator = SqlValidator(extract_catalog(sample_database))
+    validation = validator.validate("SELECT interrupted(amount) FROM orders")
+
+    result = execute_read_only(sample_database, validation)
+
+    assert result.status == "error"
+    assert result.error_type == "sqlite_operational_error"
+
+
+def test_operational_error_without_sqlite_code(
+    sample_database: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fail_connect(*args, **kwargs):
+        raise sqlite3.OperationalError("interrupted")
+
+    validation = SqlValidator(extract_catalog(sample_database)).validate("SELECT 1")
+    monkeypatch.setattr(sqlite3, "connect", fail_connect)
+
+    result = execute_read_only(sample_database, validation)
+
+    assert result.status == "error"
+    assert result.error_type == "sqlite_operational_error"
+
+
 def test_read_only_connection_does_not_mutate_database(sample_database: Path) -> None:
     validator = SqlValidator(extract_catalog(sample_database))
     rejected = validator.validate("UPDATE orders SET amount = 0")
