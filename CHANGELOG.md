@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.0 · 2026-12-12
+
+- Edit candidate SQL and rerun a controlled suite in [Studio](docs/studio.md).
+  Open saved JSON comparisons in the downloadable offline preview.
+- Use the [SQL Regression Check skill](docs/agent-skill.md) from a coding agent
+  with local shell access. The portable ZIP contains instructions, interface
+  metadata and the license.
+- Resolve qualified SQLite aliases in separate SELECT scopes for local checks.
+  Older versions could miss a lost match when a baseline reused an alias.
+- Report malformed nested inputs and oversized JSON numbers as incomplete checks
+  with exit 2. The historical research validation path stays unchanged.
+
 ## 0.2.1 · 2026-12-12
 
 - Keep valid SQLite baselines eligible for regression checks when they use

@@ -1,5 +1,32 @@
 # Architecture
 
+## Local regression checks
+
+The [CLI and Python API](local-suites.md), [agent skill](agent-skill.md) and
+[Studio](studio.md) use the same checker. No model generation is required.
+
+```mermaid
+flowchart LR
+    Skill[Agent skill] --> CLI
+    CLI --> Check[check_suite]
+    Studio[Local Studio session] -->|Edited candidate| Check
+    Suite[Trusted suite and static SQLite fixture] --> Check
+    Pair[Baseline and candidate] --> Check
+    Check --> Validate[Validate and execute read-only SQL]
+    Validate --> Compare[Compare each answer to the reference]
+    Compare --> Report[Verdicts, IDs and suite fingerprint]
+    Report --> Gate[CI exit status]
+    Report --> Studio
+    Report --> Files[JSON and HTML]
+```
+
+Local Studio sends questions and prediction SQL to the browser for editing.
+The downloadable preview contains a synthetic comparison and can read saved JSON
+reports without a server. Neither path needs a production database connection.
+A successful comparison applies only to the tasks, fixture and rules checked.
+
+## Research pipeline
+
 SchemaSafeBench separates benchmark data, schema context selection, SQL generation, policy validation, controlled execution, and evaluation. This keeps gold references out of prompts and makes each result auditable.
 
 ```mermaid

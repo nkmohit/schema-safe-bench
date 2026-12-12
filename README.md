@@ -8,23 +8,50 @@
 of saved SQL predictions against trusted reference queries on a local SQLite fixture.
 See which answers broke, even when the overall score stayed flat.
 
-[Releases](https://github.com/nkmohit/schema-safe-bench/releases) · [Write a suite](docs/local-suites.md) · [Use in CI](docs/local-suites.md#use-in-ci) ·
+[Studio](docs/studio.md) · [Agent skill](docs/agent-skill.md) · [Releases](https://github.com/nkmohit/schema-safe-bench/releases) · [Write a suite](docs/local-suites.md) · [Use in CI](docs/local-suites.md#use-in-ci) ·
 [Python API](docs/local-suites.md#python-api) · [Research](#bird-mini-dev-research) ·
 [Contribute](CONTRIBUTING.md)
 
 ## Try it
+
+[Download the interactive Studio preview](https://github.com/nkmohit/schema-safe-bench/releases/download/v0.3.0/studio.html)
+and open it in your browser. Select **paid**, then **Preview revenue fix**.
+This standalone page uses recorded results. You can also open a saved JSON report.
+
+![Studio shows a lost revenue match next to the two SQL predictions](docs/assets/studio.png)
+
+### Edit and rerun SQL
 
 Start in an empty directory with [uv](https://docs.astral.sh/uv/). Run these Bash
 commands in the same terminal. The first run downloads the release and its
 dependencies. The checks use local data and need no API key.
 
 ```bash
-wheel=https://github.com/nkmohit/schema-safe-bench/releases/download/v0.2.1/schema_safe_bench-0.2.1-py3-none-any.whl
+wheel=https://github.com/nkmohit/schema-safe-bench/releases/download/v0.3.0/schema_safe_bench-0.3.0-py3-none-any.whl
+uvx --python 3.12 --from "$wheel" schema-safe-bench studio
+```
+
+Choose **Use baseline** on the paid task, then **Run checks**. The candidate
+goes from 3/5 to 4/5. Studio uses a private loopback session. Keep its URL
+private and press Ctrl+C in the terminal to stop it. [Use your own suite](docs/studio.md#work-on-your-own-predictions).
+
+### Use a coding agent
+
+[Download the SQL Regression Check skill](https://github.com/nkmohit/schema-safe-bench/releases/download/v0.3.0/sql-regression-check.zip)
+and follow the [project installation guide](docs/agent-skill.md). Try this prompt
+with an agent that has access to your approved local test files.
+
+> Use $sql-regression-check with suite.yaml. Compare before.json to after.json.
+> Which answers regressed, and what should I check before merging?
+
+### Generate a shareable report
+
+```bash
 uvx --python 3.12 --from "$wheel" schema-safe-bench demo --html shop.html
 ```
 
 Open `shop.html` in a browser. Use a fresh report path for each run.
-You can also [download the sample HTML report](https://github.com/nkmohit/schema-safe-bench/releases/download/v0.2.1/shop.html)
+You can also [download the sample HTML report](https://github.com/nkmohit/schema-safe-bench/releases/download/v0.3.0/shop.html)
 and explore it offline without installing Python.
 
 In this synthetic shop, **both versions score 3/5**. The candidate fixes refund
@@ -32,12 +59,10 @@ counting but includes a refunded order in paid revenue, changing the answer
 from **50 to 140**. It also drops a repeated customer name. The report flags
 the duplicate even though that task accepts a set.
 
-![Shop report showing the paid revenue regression, refund improvement and duplicate-sensitive disagreement](docs/assets/shop-report.png)
-
 ## Reproduce the failure
 
 Create an editable example and run the same check you would use in CI. Keep
-using the release URL in `$wheel`. The demo above created only the HTML report.
+using the release URL in `$wheel`. These commands create a new shop directory.
 
 ```bash
 uvx --python 3.12 --from "$wheel" schema-safe-bench init --example shop
@@ -120,7 +145,7 @@ request digests. The table preserves the original counts.
 
 </details>
 
-[Architecture](docs/architecture.md) · [Protocol](docs/experiment-protocol.md) ·
+[Roadmap](docs/project-plan.md) · [Architecture](docs/architecture.md) · [Protocol](docs/experiment-protocol.md) ·
 [Data preparation](data/README.md) · [Reproduction](docs/reproducibility.md) ·
 [Hosted generation](docs/hosted-generation.md) · [Citation](CITATION.cff)
 

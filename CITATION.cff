@@ -7,7 +7,7 @@ authors:
     given-names: "Mohit"
 repository-code: "https://github.com/nkmohit/schema-safe-bench"
 license: MIT
-version: 0.2.1
+version: 0.3.0
 keywords:
   - text-to-sql
   - llm-evaluation

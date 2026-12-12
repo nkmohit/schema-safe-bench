@@ -1,8 +1,37 @@
-# Project Plan
+# Product roadmap
+
+Our [first adoption milestone](https://github.com/nkmohit/schema-safe-bench/issues/14)
+is a developer independently identifying a previously unknown SQL regression.
+The [shop](studio.md), [retail](../examples/retail/README.md) and
+[recorded BIRD replay](smoke-audit.md) exercise the checker. A developer must
+confirm a real catch in their own work for the milestone to count.
+
+## What to test next
+
+| Priority | Problem | Proposed change and evidence of success |
+|---|---|---|
+| 1 | A query can be right by accident on one fixture. | Run a suite on several named snapshots. Always finish the retail pair in either order. Show which snapshot exposes the overcount. Exit 2 for incomplete evidence, otherwise 1 for any lost match. |
+| 2 | A green check can cover very few correct baseline answers. | Show baseline coverage and candidate failure counts in a redacted PR summary. Include checker and SQLite versions. Make a minimum coverage gate opt-in and preserve existing JSON readers. |
+| 3 | Preparing the first suite requires hand-written YAML. | Generate a starter from a developer-approved test database or a small local CSV. Require a reviewed reference and a counterexample before activating each task. Never infer correctness from the candidate. |
+| 4 | New users may lack prediction exports. | Provide a small example application that saves predictions before and after a prompt change. Test the workflow in a separate project with no checkout of this repository. |
+| 5 | SQL behavior varies between engines. | Evaluate a second local engine only after a user shares a concrete use case. Require dialect-specific validation, time limits, comparison tests and fixture isolation first. |
+
+## Evidence to collect
+
+- Ask volunteers where they stopped between first install, their first private
+  suite and a repeat check in CI. Collect only voluntary, sanitized reports.
+- Track a confirmed regression separately from downloads or completed demos.
+  If teams repeatedly request fixture design help, test a curated pack of
+  counterexamples before building hosted services.
+- Run browser checks and minimum dependency tests for releases. Keep the
+  original-data replay distinct from the asset-free CI run. Prioritize moving
+  those compatibility checks into CI as usage grows.
+
+## Historical research plan
 
 This plan orders work by dependency and research validity.
 
-## Project boundary
+### Research boundary
 
 SchemaSafeBench is a public evaluation harness over existing public text-to-SQL tasks. It does not create a new benchmark dataset, expose proprietary materials, fine-tune a model, or claim production database security.
 
