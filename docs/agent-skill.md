@@ -9,6 +9,40 @@ the installed CLI or [uv](https://docs.astral.sh/uv/) and the published 0.5.0
 wheel. The first download needs network access. For offline checks, make the
 installed CLI available on the agent's `PATH` in advance.
 
+## Install through the Claude Code marketplace
+
+The public repository hosts a free marketplace. The plugin contains the
+same skill instructions as the ZIP, plus its own manifest and Studio icon.
+From the target project directory, run these commands with a current Claude
+Code CLI. The marketplace is registered in your user settings. The plugin is
+enabled only for this local project.
+
+```bash
+claude plugin marketplace add nkmohit/schema-safe-bench
+claude plugin install schema-safe-bench@schemasafebench --scope local
+claude plugin details schema-safe-bench@schemasafebench
+```
+
+In a fresh Claude Code session, use the namespaced command below in place of
+`$sql-regression-check` in the example prompts.
+
+```text
+/schema-safe-bench:sql-regression-check Compare before.json and after.json with suite.yaml. Report any lost matches.
+```
+
+To remove this installation, run the commands below. Skip the second command
+if you still use this marketplace in other projects.
+
+```bash
+claude plugin uninstall schema-safe-bench@schemasafebench --scope local
+claude plugin marketplace remove schemasafebench
+```
+
+The plugin needs a trusted CLI installation to run checks. It does not install
+Python or run any startup hooks. To verify the plugin from this repository,
+run `claude plugin validate .claude-plugin/marketplace.json --strict` and
+`claude plugin validate skills/sql-regression-check --profile directory --strict`.
+
 ## Install in one project
 
 [Download the skill ZIP](https://github.com/nkmohit/schema-safe-bench/releases/download/v0.5.0/sql-regression-check.zip)
