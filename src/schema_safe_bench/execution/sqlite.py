@@ -108,13 +108,12 @@ def execute_read_only(
             elapsed_ms=(perf_counter() - started) * 1000,
         )
     except sqlite3.OperationalError as exc:
-        message = str(exc)
-        interrupted = "interrupted" in message.casefold()
+        interrupted = getattr(exc, "sqlite_errorcode", None) == sqlite3.SQLITE_INTERRUPT
         return ExecutionResult(
             status="interrupted" if interrupted else "error",
             elapsed_ms=(perf_counter() - started) * 1000,
             error_type="query_budget_exceeded" if interrupted else "sqlite_operational_error",
-            error_message=message,
+            error_message=str(exc),
         )
     except sqlite3.DatabaseError as exc:
         return ExecutionResult(
