@@ -363,7 +363,6 @@ def run_hosted_smoke(
             Path,
             Catalog,
             SchemaPack,
-            GenerationRecord,
             GenerationRequest,
             GenerationResponse | None,
             str,
