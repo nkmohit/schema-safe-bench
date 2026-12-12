@@ -9,10 +9,11 @@ payment-status filter. Start with the [local suite guide](docs/local-suites.md).
 - Search [existing issues](https://github.com/nkmohit/schema-safe-bench/issues)
   before opening a report. Include a minimal synthetic case, expected and observed
   outcomes, command, Python version and project revision.
-- If the checker caught a real regression in your own application, share an
-  anonymized account in [the adoption discussion](https://github.com/nkmohit/schema-safe-bench/issues/14).
-  Describe the change, the lost match and how you verified it. Identify examples
-  built specifically for testing as synthetic.
+- If the checker caught a real regression in your own application, use the
+  [regression report form](https://github.com/nkmohit/schema-safe-bench/issues/new?template=regression-caught.yml).
+  Describe the change, the lost match and how you verified it. Identify synthetic
+  exercises as such. [Issue #14](https://github.com/nkmohit/schema-safe-bench/issues/14)
+  tracks progress toward the first independent report.
 - Report security concerns privately using [SECURITY.md](SECURITY.md).
   Keep credentials, private schemas, proprietary SQL, database files and raw traces
   out of issues, commits and pull requests.
