@@ -2,8 +2,38 @@
 
 import argparse
 import csv
+import json
+import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
+
+
+def verify_export(page, root, cli):
+    """Pass the downloaded CSV directly to the real suite builder."""
+    page.locator("#example").click()
+    page.locator("#reviewed").check()
+    with page.expect_download() as download:
+        page.locator("#export").click()
+    download.value.save_as(root / "example.csv")
+    subprocess.run([cli, "init", "--example", "shop"], cwd=root, check=True)
+    subprocess.run(
+        [
+            cli,
+            "suite",
+            "create",
+            "--database",
+            "shop/shop.sqlite",
+            "--tasks",
+            "example.csv",
+            "--output",
+            "evaluation",
+            "--reviewed",
+        ],
+        cwd=root,
+        check=True,
+    )
+    questions = json.loads((root / "evaluation/questions.json").read_text(encoding="utf-8"))
+    assert questions == {"paid": "What is the total amount of paid orders?"}
 
 
 def exercise(page, root):
@@ -91,6 +121,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("worksheet", type=Path)
     parser.add_argument("--channel", default=None)
+    parser.add_argument("--cli", type=Path, help="Run the suite builder on the example CSV.")
     args = parser.parse_args()
     address = args.worksheet.resolve(strict=True).as_uri()
     with sync_playwright() as playwright, TemporaryDirectory() as tmp:
@@ -103,6 +134,8 @@ def main():
         page.context.set_offline(True)
         page.goto(address)
         exercise(page, Path(tmp))
+        if args.cli:
+            verify_export(page, Path(tmp), args.cli.resolve(strict=True))
         assert not errors, errors
         browser.close()
     print("Offline worksheet checks passed")

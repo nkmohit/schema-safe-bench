@@ -28,6 +28,13 @@ jobs:
       - run: uv run --locked ruff check .
       - run: uv run --locked ruff format --check .
       - run: uv run --locked pytest -q -rs
+      - name: Exercise the worksheet and Studio with synthetic data
+        run: |
+          uv run --locked python scripts/build_studio_preview.py "$RUNNER_TEMP/studio.html"
+          uv run --locked --group browser python scripts/test_worksheet_browser.py \
+            tools/task-worksheet.html --cli .venv/bin/schema-safe-bench --channel chrome
+          uv run --locked --group browser python scripts/test_studio_browser.py \
+            --cli .venv/bin/schema-safe-bench --preview "$RUNNER_TEMP/studio.html" --channel chrome
 
   distribution:
     runs-on: ubuntu-latest
