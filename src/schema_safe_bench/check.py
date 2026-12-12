@@ -43,7 +43,8 @@ class Suite(_SuiteDefinition):
 
 class SnapshotSuite(_SuiteDefinition):
     format_version: Literal["2"]
-    snapshots: dict[Identifier, Text] = Field(min_length=1)
+    # Never coerce a YAML binary key into a duplicate snapshot name.
+    snapshots: dict[Annotated[Identifier, Field(strict=True)], Text] = Field(min_length=1)
 
 
 class _SuiteLoader(yaml.SafeLoader):

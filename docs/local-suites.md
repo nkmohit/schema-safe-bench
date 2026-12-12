@@ -142,7 +142,8 @@ A regression is any transition from `match` to `different`, `invalid`, `abstaine
 or `execution_error`. An improvement elsewhere cannot cancel it. Two failing
 answers may have different failure modes without triggering the regression gate.
 An invalid or incomplete reference, interrupted prediction or truncated result
-stops the check. `--fail-on never` still surfaces these input and execution problems.
+stops the affected comparison. A group continues with the remaining snapshots.
+`--fail-on never` still surfaces these input and execution problems.
 The standalone `demo` exits 0 when it successfully demonstrates its intentional failure.
 
 The report options are independent. Use fresh paths for each run. The reports

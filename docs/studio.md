@@ -54,9 +54,11 @@ alone leaves the process running.
   Keep that file private. **Export JSON** downloads the completed report with
   IDs, scores, outcomes and a fingerprint. Check those identifiers before sharing.
   Exports are disabled for pending edits or a failed rerun.
-- **Open report** accepts a version 1 JSON comparison up to 8 MiB. It shows saved
+- **Open report** accepts a version 1 or 2 JSON comparison up to 8 MiB. It shows saved
   verdicts without running SQL. It cannot recover queries, questions or raw rows.
-  An imported report is a snapshot supplied by the user, not proof of a CI run.
+  For a group, **Export JSON** includes every snapshot ID and replaces detailed
+  error messages with “Incomplete check”. Keep the original for diagnosis.
+  Verify the source of any imported report before relying on it as CI evidence.
 
 ## Use without Python
 

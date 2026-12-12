@@ -124,3 +124,15 @@ def test_retail_starter_agrees_with_checked_in_example(retail):
     assert yaml.safe_load((retail / "single/suite.yaml").read_text()) == yaml.safe_load(
         (example / "suite.yaml").read_text()
     )
+
+
+def test_binary_yaml_key_cannot_replace_a_failing_snapshot(retail):
+    path = retail / "suite.yaml"
+    spec = yaml.safe_load(path.read_text())
+    # YAML binary and text keys are distinct until a string coercion merges them.
+    spec["snapshots"] = {"split": "split/orders.sqlite", b"split": "single/orders.sqlite"}
+    path.write_text(yaml.safe_dump(spec, sort_keys=False))
+    result = run_check(retail)
+    assert result.exit_code == 2
+    assert "Invalid suite field: snapshots" in result.output
+    assert not Path("results.json").exists()

@@ -27,7 +27,7 @@ tasks:
       WHERE id IN (SELECT order_id FROM lines WHERE sku = 'TEA')
 ```
 
-Each name is a public identifier. Use the same character rules as for task IDs,
+Each name must be a YAML string and is a public identifier. Use the same character rules as for task IDs,
 and quote numeric or boolean-like keys. Each path must resolve inside the
 suite directory. Use controlled, static databases with compatible schemas.
 Avoid changing the files while a check is running.
