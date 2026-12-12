@@ -136,3 +136,15 @@ def test_binary_yaml_key_cannot_replace_a_failing_snapshot(retail):
     assert result.exit_code == 2
     assert "Invalid suite field: snapshots" in result.output
     assert not Path("results.json").exists()
+
+
+def test_malformed_cte_does_not_block_other_snapshots(retail):
+    query = "WITH private_cte AS (orders) SELECT * FROM private_cte"
+    (retail / "candidate.json").write_text(json.dumps({"tea-shipping": query}))
+    result = run_check(retail)
+    assert result.exit_code == 1 and "private_cte" not in result.output
+    snapshots = json.loads(Path("results.json").read_text())["snapshots"]
+    assert len(snapshots) == 2
+    for item in snapshots:
+        assert item["report"]["regressions"] == ["tea-shipping"]
+        assert item["report"]["cases"][0]["candidate"] == "invalid"

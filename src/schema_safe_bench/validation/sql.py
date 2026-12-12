@@ -64,6 +64,13 @@ class SqlValidator:
                     )
                 )
 
+        # SQLGlot may parse a bare identifier in a CTE body as a Column.
+        # It has no output projection and is not a SQLite select-statement.
+        if self.preserve_input and any(
+            not isinstance(cte.this, (exp.Query, exp.Values)) for cte in statement.find_all(exp.CTE)
+        ):
+            return self._invalid("parse_error", "A CTE body must be a query")
+
         cte_names = {
             cte.alias_or_name.casefold() for cte in statement.find_all(exp.CTE) if cte.alias_or_name
         }
