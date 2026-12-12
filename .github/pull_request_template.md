@@ -1,16 +1,12 @@
-## Summary
+## User impact and issue
 
-<!-- What changed, and which benchmark behavior does it affect? -->
+Closes #
 
-## Validation
+## Reproduction and validation
 
-- [ ] `uv run ruff check .`
-- [ ] `uv run ruff format --check .`
-- [ ] `uv run pytest`
+- [ ] Reproduce the old behavior with a public or synthetic case
+- [ ] Verify the new behavior and list tests, skipped checks and limitations
+- [ ] Review the final diff independently and record findings
+- [ ] Explain changes to scoring, compatibility, data boundaries and rollback
 
-## Research integrity
-
-- [ ] No reference SQL or answer leaked into generation inputs.
-- [ ] No proprietary data, code, credentials, or generated database files were committed.
-- [ ] Configuration and output-schema changes are documented.
-- [ ] Result claims link to reproducible traces and aggregation settings.
+Keep secrets, unapproved datasets, raw local traces and proprietary SQL out of the PR.
