@@ -28,6 +28,7 @@ def compare_results(
     """Compare results under the official BIRD EX or stricter diagnostic policy."""
     if candidate.status != "success":
         return ResultComparison(
+            comparable=False,
             equivalent=False,
             order_sensitive=order_sensitive if policy == "strict-v1" else False,
             reason=f"candidate status is {candidate.status}",
@@ -35,6 +36,7 @@ def compare_results(
         )
     if reference.status != "success":
         return ResultComparison(
+            comparable=False,
             equivalent=False,
             order_sensitive=order_sensitive if policy == "strict-v1" else False,
             reason=f"reference status is {reference.status}",
@@ -42,6 +44,7 @@ def compare_results(
         )
     if candidate.truncated or reference.truncated:
         return ResultComparison(
+            comparable=False,
             equivalent=False,
             order_sensitive=order_sensitive if policy == "strict-v1" else False,
             reason="truncated results are not comparable",

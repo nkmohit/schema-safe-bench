@@ -39,3 +39,16 @@ def test_paired_comparison_rejects_different_task_sets() -> None:
     traces = load_traces(B0_TRACES)
     with pytest.raises(ValueError, match="identical task IDs"):
         compare_paired_runs(traces, traces[:-1])
+
+
+@pytest.mark.parametrize("method", ["b3", "b5"])
+def test_interrupted_legacy_references_have_no_verdict(method: str) -> None:
+    path = ROOT / "results" / f"{method}-openai-gpt-5-6-luna-smoke" / "trace.jsonl"
+    rows = load_traces(path)
+    old = next(trace for trace in rows if trace.task_id == "637")
+    assert old.failure_label == "semantic_mismatch"
+    assert old.comparison and not old.comparison.comparable
+    comparison = compare_paired_runs(rows, rows)
+    item = next(case for case in comparison.paired_outcomes if case.task_id == "637")
+    assert item.baseline_outcome == "comparison_unavailable"
+    assert comparison.baseline.failure_categories["comparison_unavailable"] == 1

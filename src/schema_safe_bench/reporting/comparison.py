@@ -26,8 +26,11 @@ def load_traces(path: Path) -> list[AuditTrace]:
 
 
 def _outcome(trace: AuditTrace) -> str:
-    if trace.comparison and trace.comparison.equivalent:
-        return "correct"
+    if trace.comparison:
+        if not trace.comparison.comparable:
+            return "comparison_unavailable"
+        if trace.comparison.equivalent:
+            return "correct"
     return trace.failure_label or "unclassified_failure"
 
 

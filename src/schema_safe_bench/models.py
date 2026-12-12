@@ -281,8 +281,14 @@ class ExecutionResult(StrictModel):
     error_type: str | None = None
     error_message: str | None = None
 
+    @property
+    def complete(self) -> bool:
+        return self.status == "success" and not self.truncated
+
 
 class ResultComparison(StrictModel):
+    # Legacy comparisons omitted this field. AuditTrace derives it from both executions.
+    comparable: bool = True
     equivalent: bool
     order_sensitive: bool
     reason: str
@@ -591,6 +597,15 @@ class AuditTrace(StrictModel):
     reference_execution: ExecutionResult
     comparison: ResultComparison | None = None
     failure_label: str | None = None
+
+    @model_validator(mode="after")
+    def validate_comparison(self) -> "AuditTrace":
+        if self.comparison is not None:
+            if not self.execution.complete or not self.reference_execution.complete:
+                self.comparison = self.comparison.model_copy(update={"comparable": False})
+            if not self.comparison.comparable and self.comparison.equivalent:
+                raise ValueError("an unavailable comparison cannot be equivalent")
+        return self
 
 
 class RunSummary(StrictModel):
@@ -1030,7 +1045,11 @@ class AssetTaskCheck(StrictModel):
 
     @property
     def passed(self) -> bool:
-        return self.validation_status == "valid" and self.execution_status == "success"
+        return (
+            self.validation_status == "valid"
+            and self.execution_status == "success"
+            and not self.truncated
+        )
 
 
 class AssetVerificationReport(StrictModel):
@@ -1042,3 +1061,16 @@ class AssetVerificationReport(StrictModel):
     passed_tasks: int
     failed_tasks: int
     checks: list[AssetTaskCheck]
+
+    @model_validator(mode="after")
+    def validate_counts(self) -> "AssetVerificationReport":
+        passed = sum(check.passed for check in self.checks)
+        if (
+            len(self.checks) != self.task_count
+            or len({check.task_id for check in self.checks}) != self.task_count
+            or len({check.db_id for check in self.checks}) != self.database_count
+            or self.passed_tasks != passed
+            or self.failed_tasks != len(self.checks) - passed
+        ):
+            raise ValueError("verification counts must match distinct, complete task checks")
+        return self

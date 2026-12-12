@@ -174,7 +174,9 @@ def _evaluate_prediction(
             reference_execution,
             policy="bird-execution-v1",
         )
-        if not comparison.equivalent:
+        if not comparison.comparable:
+            failure_label = "comparison_unavailable"
+        elif not comparison.equivalent:
             failure_label = "semantic_mismatch"
     return AuditTrace(
         run_id=run_id,

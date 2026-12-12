@@ -92,3 +92,18 @@ def test_strict_policy_preserves_duplicate_multiplicity_and_column_shape() -> No
     )
     assert not duplicates.equivalent
     assert shape.reason == "column counts differ"
+
+
+@pytest.mark.parametrize("candidate_status", ["success", "truncated", "error", "interrupted"])
+@pytest.mark.parametrize("reference_status", ["success", "truncated", "error", "interrupted"])
+def test_only_complete_results_are_comparable(candidate_status: str, reference_status: str) -> None:
+    def result(status: str) -> ExecutionResult:
+        if status == "truncated":
+            return ExecutionResult(status="success", rows=[[1]], truncated=True)
+        return _result([[1]], status=status)
+
+    candidate = result(candidate_status)
+    reference = result(reference_status)
+    comparison = compare_results(candidate, reference)
+    assert comparison.comparable is (candidate.complete and reference.complete)
+    assert comparison.equivalent is (candidate_status == reference_status == "success")
