@@ -1,5 +1,11 @@
 # Reproducibility
 
+> **Historical study.** Use the [offline audit](smoke-audit.md) to inspect saved
+> artifacts without databases or credentials. For an exact replay use the historical
+> implementation and pinned assets in a separate checkout. Catalog v2 can change
+> prompts and invalidate existing recordings. See [migration notes](evaluation-v2.md).
+> The [local checker](local-suites.md) is independent of this study.
+
 ## Environment
 
 ```bash
@@ -20,6 +26,11 @@ uv run schema-safe-bench dataset inspect \
 ```
 
 ## Catalog and smoke run
+
+The historical offline template expects a user-supplied JSON mapping of every manifest
+task ID to SQL in `data/processed/predictions/b0-offline.json`. The hosted recordings
+have a different schema. For the self-contained synthetic example use
+`uv run --locked schema-safe-bench demo`.
 
 ```bash
 uv run schema-safe-bench catalog build \
@@ -51,7 +62,7 @@ env -u OPENAI_API_KEY uv run schema-safe-bench evaluation freeze \
   --config configs/evaluation/bird-minidev-b0-b7-full-freeze.yaml
 ```
 
-The command currently exits `2` after writing the deterministic artifacts because the complete
+At the historical revision the command exits `2` after writing the deterministic artifacts because the complete
 atomic runs exceed the unchanged `$5` per-run cap and 72 reference queries reach the frozen
 execution budget. It makes no hosted request. The exact constraints are documented in
 [full-evaluation-freeze.md](full-evaluation-freeze.md).
@@ -107,4 +118,4 @@ uv run ruff format --check .
 uv run pytest
 ```
 
-CI performs no network downloads and makes no model-provider calls.
+CI installs dependencies but requires no benchmark downloads or model-provider calls.
