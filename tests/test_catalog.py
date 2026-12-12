@@ -32,3 +32,50 @@ def test_extract_catalog_requires_existing_database(tmp_path: Path) -> None:
         assert exc.args[0] == missing
     else:
         raise AssertionError("missing database should fail")
+
+
+def test_resolve_implicit_and_case_variant_foreign_keys(tmp_path: Path) -> None:
+    import sqlite3
+
+    from schema_safe_bench.execution import execute_read_only
+    from schema_safe_bench.retrieval import full_schema_pack
+    from schema_safe_bench.validation import SqlValidator
+
+    db = tmp_path / "shop ?#%20.sqlite"
+    with sqlite3.connect(db) as connection:
+        connection.executescript("""
+            CREATE TABLE Child (
+                first INTEGER, second INTEGER,
+                link INTEGER REFERENCES Parent,
+                explicit INTEGER REFERENCES PARENT("KEY ID"),
+                FOREIGN KEY (first, second) REFERENCES compound
+            );
+            CREATE TABLE Parent ("Key ID" INTEGER PRIMARY KEY);
+            CREATE TABLE Compound (alpha INTEGER, beta INTEGER, PRIMARY KEY (beta, alpha));
+        """)
+    catalog = extract_catalog(db)
+    assert catalog.catalog_version == "2"
+    pack = full_schema_pack(catalog)
+    assert pack.foreign_keys == [
+        "Child.explicit -> Parent.Key ID",
+        "Child.first -> Compound.beta",
+        "Child.link -> Parent.Key ID",
+        "Child.second -> Compound.alpha",
+    ]
+    result = execute_read_only(db, SqlValidator(catalog).validate("SELECT COUNT(*) FROM Child"))
+    assert result.rows == [[0]]
+
+
+def test_reject_implicit_key_with_inconsistent_width(tmp_path: Path) -> None:
+    import sqlite3
+
+    import pytest
+
+    db = tmp_path / "bad.sqlite"
+    with sqlite3.connect(db) as connection:
+        connection.executescript("""
+            CREATE TABLE parent (a INTEGER, b INTEGER, PRIMARY KEY (a, b));
+            CREATE TABLE child (link INTEGER REFERENCES parent);
+        """)
+    with pytest.raises(ValueError, match="parent key width"):
+        extract_catalog(db)

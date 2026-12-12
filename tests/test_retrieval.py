@@ -165,9 +165,14 @@ def test_bm25_zero_score_ties_use_document_id(sample_database: Path) -> None:
 
 
 def test_full_schema_pack_can_be_truncated(sample_database: Path) -> None:
-    pack = full_schema_pack(extract_catalog(sample_database), max_chars=20)
-    assert len(pack.serialized) == 20
-    assert len(pack.tables) == 2
+    catalog = extract_catalog(sample_database)
+    pack = full_schema_pack(catalog, max_chars=35)
+    assert pack.serialized == "customers(customer_id INTEGER)"
+    assert [table.name for table in pack.tables] == ["customers"]
+    assert [column.name for column in pack.tables[0].columns] == ["customer_id"]
+    assert not pack.foreign_keys
+    with pytest.raises(ValueError, match="too small"):
+        full_schema_pack(catalog, max_chars=20)
 
 
 def test_length_truncated_pack_contains_only_complete_visible_schema(

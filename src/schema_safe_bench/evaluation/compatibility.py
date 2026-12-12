@@ -145,9 +145,7 @@ def build_edge_case_cross_check(
 
 def _official_execute(sql: str, database: Path) -> tuple[bool, list[tuple[object, ...]]]:
     try:
-        with sqlite3.connect(
-            f"file:{database.resolve().as_posix()}?mode=ro", uri=True
-        ) as connection:
+        with sqlite3.connect(f"{database.resolve().as_uri()}?mode=ro", uri=True) as connection:
             rows = connection.execute(sql).fetchall()
         return True, rows
     except sqlite3.Error:

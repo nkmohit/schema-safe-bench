@@ -239,15 +239,17 @@ def full_schema_pack(catalog: Catalog, *, max_chars: int | None = None) -> Schem
 
 def length_truncated_schema_pack(catalog: Catalog, *, max_chars: int) -> SchemaPack:
     """Build a deterministic catalog prefix without partial schema declarations."""
+    return full_schema_pack(catalog, max_chars=max_chars)
+
+
+def _fit_tables(
+    catalog: Catalog, tables: list[SchemaPackTable], max_chars: int
+) -> list[SchemaPackTable]:
     if max_chars < 1:
         raise ValueError("max_chars must be positive")
-    full = full_schema_pack(catalog)
-    if len(full.serialized) <= max_chars:
-        return full
-
     included: list[SchemaPackTable] = []
     stopped = False
-    for table in catalog.tables:
+    for table in tables:
         visible_columns = []
         for column in table.columns:
             candidate_columns = [*visible_columns, column]
@@ -267,14 +269,7 @@ def length_truncated_schema_pack(catalog: Catalog, *, max_chars: int) -> SchemaP
 
     if not included:
         raise ValueError("max_chars is too small for the first schema declaration")
-    foreign_keys = _visible_foreign_keys(catalog, included)
-    serialized = _serialize_schema(included, foreign_keys)
-    return SchemaPack(
-        tables=included,
-        foreign_keys=foreign_keys,
-        retrieval_hits=[],
-        serialized=serialized,
-    )
+    return included
 
 
 def _visible_foreign_keys(catalog: Catalog, tables: list[SchemaPackTable]) -> list[str]:
@@ -319,16 +314,6 @@ def build_schema_pack(
         if hit.column_name:
             selected_columns.setdefault(hit.table_name, set()).add(hit.column_name)
 
-    foreign_keys = sorted(
-        {
-            f"{table.name}.{foreign_key.from_column} -> "
-            f"{foreign_key.to_table}.{foreign_key.to_column}"
-            for table in catalog.tables
-            if table.name in selected_tables
-            for foreign_key in table.foreign_keys
-            if foreign_key.to_table in selected_tables
-        }
-    )
     join_columns: dict[str, set[str]] = {}
     for table in catalog.tables:
         if table.name not in selected_tables:
@@ -355,9 +340,12 @@ def build_schema_pack(
                 if column.name in required_columns or column.primary_key_position > 0
             ]
         pack_tables.append(SchemaPackTable(name=table.name, columns=columns))
+    foreign_keys = _visible_foreign_keys(catalog, pack_tables)
     serialized = _serialize_schema(pack_tables, foreign_keys)
-    if max_chars is not None:
-        serialized = serialized[:max_chars]
+    if max_chars is not None and len(serialized) > max_chars:
+        pack_tables = _fit_tables(catalog, pack_tables, max_chars)
+        foreign_keys = _visible_foreign_keys(catalog, pack_tables)
+        serialized = _serialize_schema(pack_tables, foreign_keys)
     return SchemaPack(
         tables=pack_tables,
         foreign_keys=foreign_keys,
