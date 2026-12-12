@@ -12,6 +12,7 @@ from typing import Annotated
 
 import typer
 
+from schema_safe_bench import __version__
 from schema_safe_bench.catalog import extract_catalog, write_catalog
 from schema_safe_bench.check import CheckError, check_suite
 from schema_safe_bench.datasets import (
@@ -36,7 +37,9 @@ from schema_safe_bench.retrieval import cache_cross_encoder, cache_sentence_tran
 from schema_safe_bench.runner import load_hosted_run_config, run_and_write, run_hosted_and_write
 from schema_safe_bench.shop import create_shop
 
-app = typer.Typer(no_args_is_help=True, help="Schema-grounded text-to-SQL evaluation.")
+app = typer.Typer(
+    no_args_is_help=True, help="Offline regression testing for AI-generated SQL on SQLite."
+)
 dataset_app = typer.Typer(no_args_is_help=True, help="Inspect and prepare benchmark tasks.")
 catalog_app = typer.Typer(no_args_is_help=True, help="Extract database schema catalogs.")
 run_app = typer.Typer(no_args_is_help=True, help="Run versioned evaluations.")
@@ -51,8 +54,21 @@ app.add_typer(results_app, name="results")
 app.add_typer(retrieval_app, name="retrieval")
 
 
+def _show_version(value: bool) -> None:
+    if value:
+        typer.echo(f"SchemaSafeBench {__version__}")
+        raise typer.Exit()
+
+
 @app.callback()
-def main() -> None:
+def main(
+    version: Annotated[
+        bool,
+        typer.Option(
+            "--version", callback=_show_version, is_eager=True, help="Show version and exit."
+        ),
+    ] = False,
+) -> None:
     """Run SchemaSafeBench commands."""
 
 

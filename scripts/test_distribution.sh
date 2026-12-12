@@ -33,13 +33,16 @@ unset PYTHONPATH
 cd "$work"
 export PATH="$work/env/bin:$PATH"
 schema-safe-bench doctor
-schema-safe-bench --help
+COLUMNS=100 schema-safe-bench --help | grep -F "Offline regression testing for AI-generated SQL on SQLite."
 schema-safe-bench results compare --help
-python - <<'PY'
+cli_version=$(schema-safe-bench --version)
+python - "$cli_version" <<'PY'
+import sys
 from importlib.metadata import version
 from schema_safe_bench import __version__
 
 assert version("schema-safe-bench") == __version__
+assert sys.argv[1] == f"SchemaSafeBench {__version__}"
 PY
 
 # Prove that the same aggregate score can conceal a lost match. Run from the
