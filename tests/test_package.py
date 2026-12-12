@@ -19,8 +19,16 @@ def test_doctor_command() -> None:
     assert "installed" in result.stdout
 
 
-def test_module_entrypoint_guard() -> None:
-    assert app.info.help == "Schema-grounded text-to-SQL evaluation."
+def test_cli_help() -> None:
+    result = CliRunner().invoke(app, ["--help"], env={"COLUMNS": "100"})
+    assert result.exit_code == 0
+    assert "Offline regression testing for AI-generated SQL on SQLite." in result.stdout
+
+
+def test_cli_version() -> None:
+    result = CliRunner().invoke(app, ["--version"])
+    assert result.exit_code == 0
+    assert result.stdout.strip() == f"SchemaSafeBench {__version__}"
 
 
 def test_readme_presents_results_without_budget_restrictions() -> None:
