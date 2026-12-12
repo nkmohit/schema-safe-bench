@@ -7,8 +7,11 @@ There is no model call.
 
 ## Try a paid orders case
 
-Start in an empty private directory with the CLI installed. If you're using a
-source checkout, prefix each CLI command with `uv run --locked`.
+Start in an empty private directory with the CLI installed. Keep `tasks.csv`
+outside version control. It contains trusted SQL and sits outside the generated
+directory's ignore rules. Use a local filesystem that supports hard links.
+
+If you're using a source checkout, prefix each CLI command with `uv run --locked`.
 
 ```bash
 schema-safe-bench init --example shop

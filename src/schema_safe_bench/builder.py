@@ -2,6 +2,7 @@
 
 import csv
 import json
+import os
 import shutil
 from contextlib import suppress
 from pathlib import Path
@@ -16,7 +17,13 @@ _FIELDS = ["task_id", "question", "policy", "reference_sql", "counterexample_sql
 
 
 def write_template(output: Path) -> None:
-    with output.open("x", encoding="utf-8", newline="") as stream:
+    with open(
+        output,
+        "x",
+        encoding="utf-8",
+        newline="",
+        opener=lambda path, flags: os.open(path, flags, 0o600),
+    ) as stream:
         csv.writer(stream).writerow(_FIELDS)
 
 
@@ -91,11 +98,11 @@ def build_suite(database: Path, tasks: Path, output: Path, suite_id: str) -> int
         raise CheckError("Expected a nonempty static SQLite database")
     digest = _static_digest(source)
     output.mkdir(mode=0o700, parents=True, exist_ok=False)
-    created = []
+    created: dict[Path, os.stat_result] = {}
 
     def new_file(name: str, data: bytes) -> None:
         with (output / name).open("xb") as stream:
-            created.append(output / name)
+            created[output / name] = os.fstat(stream.fileno())
             stream.write(data)
 
     complete = False
@@ -110,9 +117,10 @@ def build_suite(database: Path, tasks: Path, output: Path, suite_id: str) -> int
             if _static_digest(source) != digest or _database_digest(copy) != digest:
                 raise CheckError("Database changed while copying. Use a static SQLite snapshot.")
             _verify(spec, copy, examples)
-            # Reserve our own path exclusively before moving the verified copy.
-            new_file(spec.database, b"")
-            copy.replace(output / spec.database)
+            # Publish without replacing a destination created while we checked.
+            identity = copy.stat()
+            os.link(copy, output / spec.database)
+            created[output / spec.database] = identity
 
         questions = {task.task_id: task.question for task in spec.tasks}
         new_file("questions.json", (json.dumps(questions, indent=2) + "\n").encode())
@@ -124,6 +132,7 @@ def build_suite(database: Path, tasks: Path, output: Path, suite_id: str) -> int
         if not complete:
             for path in reversed(created):
                 with suppress(OSError):
-                    path.unlink()
+                    if os.path.samestat(created[path], path.lstat()):
+                        path.unlink()
             with suppress(OSError):
                 output.rmdir()

@@ -205,3 +205,21 @@ def test_changed_snapshot_is_not_accepted(project, monkeypatch):
     monkeypatch.setattr(builder.shutil, "copyfileobj", change_during_copy)
     assert build().exit_code == 2
     assert not project.exists()
+
+
+def test_rollback_preserves_replaced_output(project, monkeypatch):
+    original = Path.open
+
+    def other_writer(path, *args, **kwargs):
+        if path == project / "suite.yaml" and args[:1] == ("xb",):
+            new = project / "theirs"
+            new.write_text("keep")
+            new.replace(project / "questions.json")
+            path.write_text("another suite")
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", other_writer)
+    assert build().exit_code == 2
+    assert (project / "questions.json").read_text() == "keep"
+    assert (project / "suite.yaml").read_text() == "another suite"
+    assert not (project / "fixture.sqlite").exists()
