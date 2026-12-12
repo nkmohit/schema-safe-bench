@@ -141,11 +141,49 @@ An invalid or incomplete reference, interrupted prediction or truncated result
 stops the check. `--fail-on never` still surfaces these input and execution problems.
 The standalone `demo` exits 0 when it successfully demonstrates its intentional failure.
 
-The report options are independent. Use fresh paths for each run. Both formats
-include IDs, verdicts, counts and a fingerprint of the normalized suite and database.
-Neither includes SQL, question text or row values. Treat the IDs and fingerprint as
-potentially identifying before sharing. The research runner has different outputs
+The report options are independent. Use fresh paths for each run. The reports
+include IDs, counts and a fingerprint of the normalized suite and database.
+They omit SQL, question text and row values. Treat the IDs and fingerprint as
+potentially identifying before sharing. The research runner uses different outputs
 and can store raw responses and result rows.
+
+### Publish a job summary
+
+With SchemaSafeBench 0.4.0 or a source checkout supporting `--summary`, use
+`check --summary review.md` for a compact Markdown report. The match counts
+show how many tasks the baseline actually protects. Non-matches include
+abstentions, invalid queries, execution errors and different results. A zero-match
+baseline triggers a warning in both the terminal and summary. The warning leaves
+the gate unchanged.
+
+Each list shows the first 20 affected task IDs and the total count. Use `--json`
+to retain all outcomes. The summary also records the installed checker version,
+SQLite runtime version and suite SHA-256. The fingerprint identifies the suite and
+database, so keep the two prediction files separately for reproduction.
+
+This alternative GitHub Actions step assumes `schema-safe-bench` is installed on
+the runner and your three inputs are under `fixtures/`. The runner provides an
+existing job summary file. Write to a **new** file first, then append the result.
+Saving the exit status lets reviewers see the evidence even when the gate fails.
+
+```yaml
+- name: Check SQL and publish the job summary
+  shell: bash
+  run: |
+    report="$(mktemp -d)/review.md"
+    status=0
+    schema-safe-bench check \
+      --suite fixtures/suite.yaml \
+      --baseline fixtures/baseline.json \
+      --candidate fixtures/candidate.json \
+      --summary "$report" || status=$?
+    if [[ ! -s "$report" ]]; then
+      echo '**SQL check incomplete.** No fresh summary was produced.' >> "$GITHUB_STEP_SUMMARY"
+      exit 2
+    fi
+    cat "$report" >> "$GITHUB_STEP_SUMMARY"
+    exit "$status"
+```
 
 ## Python API
 

@@ -1,10 +1,12 @@
 """Command-line entry point."""
 
 import json
+import os
 import sqlite3
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from enum import StrEnum
+from itertools import combinations
 from pathlib import Path
 from shlex import quote
 from tempfile import TemporaryDirectory
@@ -33,6 +35,7 @@ from schema_safe_bench.evaluation import (
 )
 from schema_safe_bench.models import ExecutionLimits
 from schema_safe_bench.reporting import compare_trace_files, load_traces, write_run_comparison
+from schema_safe_bench.reporting.markdown import ZERO_BASELINE, render_summary
 from schema_safe_bench.retrieval import cache_cross_encoder, cache_sentence_transformer
 from schema_safe_bench.runner import load_hosted_run_config, run_and_write, run_hosted_and_write
 from schema_safe_bench.shop import create_shop
@@ -107,32 +110,60 @@ def _check_errors() -> Iterator[None]:
     raise typer.Exit(code=2)
 
 
-def _publish_check(report: dict, json_path: Path | None, html_path: Path | None) -> None:
-    outputs: dict[Path, str] = {}
-    if json_path and html_path:
-        left, right = json_path.resolve(), html_path.resolve()
+def _publish_check(
+    report: dict, json_path: Path | None, html_path: Path | None, summary_path: Path | None = None
+) -> None:
+    paths = [p for p in (json_path, html_path, summary_path) if p is not None]
+    for path in paths:
+        if path.exists() or path.is_symlink():
+            raise CheckError(f"Output already exists: {path}")
+    try:
+        resolved = {path: path.resolve() for path in paths}
+        if len(resolved) != len(paths):
+            raise CheckError("Reports must have separate output paths")
+    except RuntimeError:
+        raise CheckError("Cannot resolve report output path") from None
+    for left, right in combinations(resolved.values(), 2):
         if left.is_relative_to(right) or right.is_relative_to(left):
-            raise CheckError("JSON and HTML reports must have separate output paths")
+            raise CheckError("Reports must have separate output paths")
+
+    outputs: dict[Path, str] = {}
     if json_path:
         outputs[json_path] = json.dumps(report, indent=2) + "\n"
     if html_path:
         from schema_safe_bench.reporting.html import render_report
 
         outputs[html_path] = render_report(report)
-    for path in outputs:
-        if path.exists() or path.is_symlink():
-            raise CheckError(f"Output already exists: {path}")
+    if summary_path:
+        outputs[summary_path] = render_summary(report)
+    for path in resolved.values():
         path.parent.mkdir(parents=True, exist_ok=True)
-    for path, content in outputs.items():
-        with path.open("x", encoding="utf-8") as stream:
-            stream.write(content)
-        typer.echo(f"Wrote {path}")
+    created: dict[Path, os.stat_result] = {}
+    try:
+        for destination, content in outputs.items():
+            path = resolved[destination]
+            with path.open("x", encoding="utf-8") as stream:
+                created[path] = os.fstat(stream.fileno())
+                stream.write(content)
+    except OSError:
+        # An alias on a case-insensitive volume can pass the preflight.
+        # Roll back only files we created that still have the same identity.
+        for path, identity in created.items():
+            with suppress(OSError):
+                if os.path.samestat(identity, path.lstat()):
+                    path.unlink()
+        raise
+    for path in outputs:
+        target = resolved[path] if ".." in path.parts else path
+        typer.echo(f"Wrote {target}")
 
     total = report["tasks"]
     typer.echo(
         f"{report['suite_id']}  Baseline {report['baseline_correct']}/{total}"
         f"  Candidate {report['candidate_correct']}/{total}"
     )
+    if report["baseline_correct"] == 0:
+        typer.echo(f"Warning: {ZERO_BASELINE}")
     for case in report["cases"]:
         typer.echo(
             f"{case['task_id']} ({case['policy']})  {case['baseline']} -> "
@@ -230,11 +261,15 @@ def check(
     ] = FailOn.regression,
     json_path: JsonPath = None,
     html_path: HtmlPath = None,
+    summary_path: Annotated[
+        Path | None,
+        typer.Option("--summary", dir_okay=False, help="Write a new Markdown CI summary."),
+    ] = None,
 ) -> None:
     """Compare saved predictions offline. Exit 0 on pass, 1 on regression, 2 on unusable input."""
     with _check_errors():
         report = check_suite(suite, baseline, candidate)
-        _publish_check(report, json_path, html_path)
+        _publish_check(report, json_path, html_path, summary_path)
     if report["regressions"] and fail_on == FailOn.regression:
         raise typer.Exit(code=1)
 
