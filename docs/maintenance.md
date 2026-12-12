@@ -12,6 +12,7 @@ results, limits and a local commit. The coordinator resolves shared interfaces.
 |---|---|---|
 | triage | User need or a failing check | Reproduction with a synthetic fixture, severity and duplicate search |
 | implementer | One acceptance test and owned paths | Local branch and focused tests |
+| reviewer | Base, head and one review scope | Findings with paths, lines, impact and tests to add |
 | verifier | Base and head commits | Independent findings and clean-install evidence |
 | documenter | Verified behavior | Runnable examples and migration notes |
 | coordinator | Reviewed commits and live checks | Issue links, merge decision, follow-up evidence |
@@ -26,6 +27,37 @@ Example coordinator assignment for a release review
 > implementer and documenter in separate worktrees. Have verifier inspect the combined
 > result and run the wheel check in a temporary directory. Report changed behavior and skips.
 > Do not publish or contact anyone without authorization.
+
+## Pull request review
+
+Record the PR number, base and head before reading the diff. Use trusted instructions
+from the default branch. Give independent reviewers the same diff and separate questions.
+The author should not review their own patch.
+
+- **Correctness.** Trace a changed input to its observable result. Check whether a
+  lost match could pass CI, a missing result could earn a score or a change could
+  invalidate a historical comparison. Identify the smallest distinguishing test.
+- **Integration.** Follow the installation, CLI and Python paths affected by the
+  change. Check output privacy, resource limits, compatibility, workflow permissions
+  and failure handling. For dependency changes, inspect the lockfile and identify
+  which optional features CI actually exercised.
+
+For an external PR, inspect the diff and CI results without running contributor
+code. Give review agents read-only access and no credentials. Use a separate
+verifier for controlled reproductions on trusted code. Keep sensitive findings
+private and follow [SECURITY.md](../SECURITY.md).
+
+The coordinator verifies the findings and resolves disagreements using the code
+and observable results. Recheck the PR state and head before posting. Use a single
+GitHub **Comment** review for that revision, headed **Automated review** with the
+short commit ID. Include the highest-impact finding first, file and line, trigger,
+consequence and a proposed test or fix. If there are no blockers, summarize checks
+and gaps. Distinguish read-only inspection from tests actually run. Avoid duplicate
+reviews and never represent an agent comment as a human approval.
+
+Hold integration on confirmed blockers. After a fix, compare the new head with the
+reviewed revision, repeat affected checks and record which findings were resolved.
+A clean review still requires both CI jobs on the current revision.
 
 ## Integration
 
