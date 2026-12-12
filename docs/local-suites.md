@@ -7,6 +7,10 @@ SQLite executes the original SQL text. The historical BIRD runner executes a
 rendered form of the parsed SQL. Both paths require the read-only checks.
 A valid SQLite extension that the parser cannot resolve can still be rejected.
 
+Use [named snapshots](snapshots.md) to check the same predictions against several
+databases in one command. Single-database suites keep the version 1 format.
+A version 2 suite retains completed results and exits 2 if any snapshot is incomplete.
+
 ## Build a first suite
 
 Start with [uv](https://docs.astral.sh/uv/) in an empty directory. If you followed

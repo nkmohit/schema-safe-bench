@@ -6,6 +6,11 @@ and SQL, so keep the window and its URL private.
 
 ![The shop baseline and candidate both score 60 percent. Studio highlights the lost revenue match and shows the missing condition.](assets/studio.png)
 
+For [multiple snapshots](snapshots.md), open the JSON report in Studio or open the
+generated HTML directly. Select a snapshot to see its tasks. The combined report
+is read-only. Use a single-database suite to edit SQL and rerun the combined check
+with the updated predictions.
+
 ## Run the shop
 
 From a [source checkout](../README.md#run-from-source), use the following command.

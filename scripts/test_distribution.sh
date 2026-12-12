@@ -71,3 +71,27 @@ PY
 status=0
 "${check[@]}" --candidate missing.json || status=$?
 test "$status" -eq 2
+
+# Check the installed starter, offline inspector and CI summary together.
+schema-safe-bench init --example retail
+status=0
+schema-safe-bench check --suite retail/suite.yaml --baseline retail/baseline.json \
+  --candidate retail/candidate.json --json retail.json --html retail.html \
+  --summary retail.md || status=$?
+test "$status" -eq 1
+python - <<'PY'
+import json
+from pathlib import Path
+
+report = json.loads(Path("retail.json").read_text())
+assert report["format_version"] == "2"
+assert {item["snapshot_id"]: item["report"]["regressions"] for item in report["snapshots"]} == {
+    "single": [], "split": ["tea-shipping"]
+}
+html = Path("retail.html").read_text()
+summary = Path("retail.md").read_text()
+assert 'id="comparison">' in html and "connect-src 'none'" in html
+assert "**2 snapshots · 0 incomplete · 1 lost match**" in summary
+for output in (html, summary, json.dumps(report)):
+    assert "tea-shipping" in output and "shipping_cents" not in output
+PY

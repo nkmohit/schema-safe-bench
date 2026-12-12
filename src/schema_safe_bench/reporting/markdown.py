@@ -43,8 +43,10 @@ def _snapshot_lines(snapshots: list[dict]) -> list[str]:
     """Keep incomplete comparisons visible even when some snapshots pass."""
     incomplete = sum("error" in item for item in snapshots)
     lost = sum(len(item["report"]["regressions"]) for item in snapshots if "report" in item)
+    label = "snapshot" if len(snapshots) == 1 else "snapshots"
+    matches = "match" if lost == 1 else "matches"
     lines = [
-        f"**{len(snapshots)} snapshots · {incomplete} incomplete · {lost} lost matches**",
+        f"**{len(snapshots)} {label} · {incomplete} incomplete · {lost} lost {matches}**",
         "",
         "| Snapshot | Baseline | Candidate | Lost | Gained |",
         "| --- | ---: | ---: | ---: | ---: |",

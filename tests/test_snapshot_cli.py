@@ -83,7 +83,25 @@ def test_incomplete_check_keeps_evidence_and_exits_two(retail, ignore):
         assert "tea-shipping" in text and "single" in text and "split" in text
 
 
-def test_corrected_candidate_and_baseline_gap(retail):
+def test_corrected_candidate(retail):
+    (retail / "candidate.json").write_text((retail / "baseline.json").read_text())
+    result = run_check(retail)
+    assert result.exit_code == 0
+    assert "**2 snapshots · 0 incomplete · 0 lost matches**" in Path("summary.md").read_text()
+    for item in json.loads(Path("results.json").read_text())["snapshots"]:
+        assert item["report"]["candidate_correct"] == item["report"]["baseline_correct"] == 1
+
+
+def test_single_snapshot_summary(retail):
+    path = retail / "suite.yaml"
+    spec = yaml.safe_load(path.read_text())
+    del spec["snapshots"]["single"]
+    path.write_text(yaml.safe_dump(spec))
+    assert run_check(retail).exit_code == 1
+    assert "**1 snapshot · 0 incomplete · 1 lost match**" in Path("summary.md").read_text()
+
+
+def test_baseline_gap(retail):
     original = (retail / "baseline.json").read_text()
     (retail / "candidate.json").write_text(original)
     (retail / "baseline.json").write_text('{"tea-shipping":"ABSTAIN"}')
