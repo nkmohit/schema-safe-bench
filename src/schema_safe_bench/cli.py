@@ -77,6 +77,7 @@ def main(
 
 class Example(StrEnum):
     shop = "shop"
+    retail = "retail"
 
 
 class FailOn(StrEnum):
@@ -229,11 +230,18 @@ def studio(
 @app.command()
 def init(
     example: Annotated[Example, typer.Option(help="Example suite to create.")] = Example.shop,
-    output: Annotated[Path, typer.Option(file_okay=False, help="New directory.")] = Path("shop"),
+    output: Annotated[
+        Path | None,
+        typer.Option(file_okay=False, help="New directory (defaults to the example name)."),
+    ] = None,
 ) -> None:
     """Create an editable SQLite fixture, suite and two prediction files."""
+    from schema_safe_bench.retail import create_retail
+
+    output = output or Path(example.value)
     with _check_errors():
-        create_shop(output)
+        create = create_shop if example == Example.shop else create_retail
+        create(output)
     typer.echo(f"Created {example} in {output}. This example intentionally fails with exit code 1.")
     typer.echo(
         f"schema-safe-bench check --suite {quote(str(output / 'suite.yaml'))} "
