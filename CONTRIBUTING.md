@@ -47,4 +47,8 @@ database. Tests that require local BIRD assets report a skip when absent.
 4. Open a pull request with the linked issue, reproduction, checks run and any
    skipped tests. Give reviewers enough context to reproduce the change offline.
 
+You may receive a labeled automated review of a specific commit. The coordinator
+checks the findings before posting. Reply with a reproduction, a correction or a
+link to the fix. Review comments are advisory. See [how review works](docs/maintenance.md#pull-request-review).
+
 Review the [code of conduct](CODE_OF_CONDUCT.md) and [maintainer playbook](docs/maintenance.md).

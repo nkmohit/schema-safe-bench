@@ -13,11 +13,15 @@ Only a developer's own report counts. Never claim adoption from a fixture or age
    Use the project roles under `.codex/agents` when supported. See [the playbook](docs/maintenance.md).
 3. Only the coordinator integrates or writes to GitHub, within the user's authorization.
    Work through a PR. Link the issue, implementation choices, exact checks, limitations
-   and any observable contract changes. Get a separate review of the final diff.
+   and any observable contract changes. Follow the [PR review procedure](docs/maintenance.md#pull-request-review).
+   Record independent review on the PR before merging when authorized.
 4. Require green checks for the current revision. Integrate one PR at a time on current
    main. Revalidate after changes. Do not bypass failed checks or overwrite other work.
 
-## Every change
+For external PRs, inspect the diff and hosted checks without executing contributor
+code. Reproduce on trusted code using synthetic data.
+
+## Every trusted local change
 
 - Use Python 3.12 and `uv sync --locked --dev`. Run `uv run --locked ruff check .`,
   `uv run --locked ruff format --check .` and `uv run --locked pytest -q -rs`.
