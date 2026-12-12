@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'">
+<title>SchemaSafeBench Studio</title>
+<style>
+:root {
+  --ink:#192840; --muted:#566780; --line:#dfe5ee; --accent:#424ad0; --wash:#f0f1ff;
+  --good:#087954; --bad:#b32f43; --mono:ui-monospace,SFMono-Regular,Consolas,monospace;
+  color:var(--ink); background:#f5f7fb; font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+* {box-sizing:border-box}
+[hidden] {display:none!important}
+body,h1,h2,h3,p,pre {margin:0}
+.wrap {max-width:1320px; padding:0 4%; margin:auto}
+header,.panel,dialog {background:white}
+header {border-bottom:1px solid var(--line)}
+header .wrap,.flex,.actions,button,.pill,.brand {display:flex;align-items:center;gap:9px}
+header .wrap,.between {justify-content:space-between}
+header .wrap {height:66px}
+.brand {font-size:18px;letter-spacing:-.65px;font-weight:720}
+.brand span {font-weight:450; color:var(--muted);border-left:1px solid var(--line);padding-left:12px;margin-left:4px}
+.logo {width:32px;height:32px}
+svg {width:17px;height:17px;flex:none;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.actions {flex-wrap:wrap}
+button,input,textarea,select {font:inherit; color:inherit}
+button,select {cursor:pointer}
+button,select,input {border:1px solid #cfd7e5;border-radius:8px;background:white;padding:8px 13px}
+button {justify-content:center;font-weight:550;line-height:20px;transition:background .13s}
+button:hover {background:#f4f5fb;border-color:#a2afc6}
+button:disabled {opacity:.5;cursor:default}
+button.primary {color:white;background:var(--accent);border-color:var(--accent)}
+button.primary:hover {background:#3036b4}
+button.link {background:none;border:none;padding:5px;color:var(--accent);font-size:13px}
+button.link:hover {text-decoration:underline}
+:focus-visible {outline:3px solid #747af9;outline-offset:2px}
+.subtle,small,footer {color:var(--muted);font-size:13px}
+h1 {font-size:29px;letter-spacing:-.95px;line-height:1.2}
+h2 {font-size:17px;letter-spacing:-.35px}
+h3 {font-size:14px}
+.intro {margin:30px 0 21px;flex-wrap:wrap;gap:15px}
+.intro>div {min-width:0;max-width:100%}
+.intro>div>.flex {flex-wrap:wrap}
+.intro p {margin-top:7px;color:var(--muted);overflow-wrap:anywhere}
+.panel {border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 4px #1f355206;overflow:hidden}
+#summary.pending::after {content:" · Unrun edits";font-weight:650;color:#935200}
+.metrics {display:grid;grid-template-columns:1.36fr 1.36fr 1fr 1fr;margin-bottom:20px;padding:21px 0}
+.metric {padding:0 clamp(16px,2.1vw,34px);font-weight:500}
+.metric+.metric {border-left:1px solid var(--line)}
+.metric .flex {gap:7px;font-size:13px;color:var(--muted)}
+.number {display:flex;align-items:baseline;gap:9px;line-height:1.2;margin:5px 0 11px}
+.number b {font-size:31px;font-weight:650;letter-spacing:-1px}
+.metric small {font-weight:450}
+.track {background:#edf0f6;border-radius:4px;height:6px;overflow:hidden}
+.track div {background:#8193b2;height:100%;border-radius:4px}
+#after {background:#5459dc}
+.neg,.regression {color:var(--bad)}
+.pos,.improvement {color:var(--good)}
+.pill {width:fit-content;gap:5px;border-radius:6px;font-size:12px;font-weight:600;padding:3px 8px;background:#eef2f7;color:#53647d;white-space:nowrap}
+.pill svg {width:14px;height:14px;stroke-width:2.15}
+.pill.regression,.pill.different,.pill.invalid,.pill.execution_error {background:#ffebef;color:var(--bad)}
+.pill.match,.pill.improvement {background:#e2f7ef;color:var(--good)}
+.pill.notice {color:#8e5405;background:#fff2d7}
+.pill.info {color:#4145bb;background:var(--wash)}
+.split {display:grid;grid-template-columns:minmax(300px,32%) minmax(0,1fr);gap:20px;align-items:start}
+.left {padding:18px 0 8px}
+.left>div:first-child,.filters {padding:0 18px}
+.filters {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:15px 0}
+.filters label {position:relative;min-width:0}
+.filters svg {position:absolute;top:10px;left:9px;color:var(--muted)}
+.filters input,.filters select {font-size:13px;padding:7px 9px;min-width:0;height:37px}
+.filters input {padding-left:32px;width:100%}
+.filters select {max-width:130px}
+#list {max-height:520px;overflow:auto;border-top:1px solid var(--line)}
+#list button {display:block;text-align:left;width:100%;border:0;border-left:3px solid transparent;border-radius:0;padding:15px 17px}
+#list button+button {border-top:1px solid #edf0f6}
+#list button[aria-pressed=true] {border-left-color:var(--accent);background:#f0f2ff}
+#list button[aria-pressed=true] code {color:var(--accent)}
+#list button small {display:block;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400}
+code,pre,textarea {font-family:var(--mono);font-size:13px}
+code,#title {overflow-wrap:anywhere}
+#list code {text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+#empty {padding:20px}
+.detail {padding:23px 25px}
+.meta {display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--muted)}
+#title {font-size:22px;letter-spacing:-.55px;line-height:1.32;margin:11px 0 18px}
+#insight {border-radius:9px;padding:13px 15px;background:#f2f4fb;color:#394767;align-items:flex-start;font-size:14px}
+#insight svg {margin-top:2px}
+#insight.regression {color:#963242;background:#fff1f2}
+#insight.improvement {color:#096745;background:#e9f8f3}
+.query {border:1px solid var(--line);border-radius:10px;margin-top:15px;overflow:hidden}
+.query>div {padding:9px 14px;background:#f8f9fc;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+pre,textarea {line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.query pre,textarea {display:block;padding:13px 15px;border:0;background:white;color:#253a58;width:100%;min-height:52px}
+textarea {resize:vertical;outline-offset:-3px}
+textarea:focus-visible {outline-offset:-3px}
+.kw {color:#5442c6;font-weight:600}
+.string {color:#047557}
+#footerControls {margin-top:16px;flex-wrap:wrap}
+#rule {margin-top:18px;padding-top:15px;border-top:1px solid var(--line)}
+#rule p+p {margin-top:5px}
+#compare {display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px}
+#compare>div {padding:15px;background:#f5f7fb;border-radius:8px}
+#compare b {display:block;margin-top:6px}
+#banner {padding:13px 15px;margin-bottom:15px;color:#963242;background:#ffebef;border-radius:8px}
+footer {padding:18px 0 28px;flex-wrap:wrap}
+dialog {width:min(500px,94%);color:inherit;border:none;padding:25px;border-radius:16px;box-shadow:0 10px 60px #17243822}
+dialog::backdrop {background:#19284166}
+dialog p,dialog pre {margin-top:14px}
+dialog pre {background:#eff2fa;padding:14px;border-radius:8px}
+@media (max-width:960px) {
+ .split {grid-template-columns:minmax(260px,35%) minmax(0,1fr);gap:14px}
+ .wrap {padding:0 2.5%}
+ .detail {padding:18px}
+ .filters {grid-template-columns:1fr}
+ .filters select {max-width:none}
+}
+@media (max-width:730px) {
+ .wrap {padding:0 14px}
+ header .wrap {height:57px}
+ header .subtle {display:none}
+ .intro {margin:21px 0 15px}
+ h1 {font-size:25px}
+ .metrics {grid-template-columns:1fr 1fr;row-gap:15px;margin-bottom:14px;padding:15px 0}
+ .metric:nth-child(3) {border:none}
+ .metric .number {margin-bottom:5px}
+ .number b {font-size:24px}
+ .metric small {font-size:12px}
+ .split {display:flex;flex-direction:column}
+ .split>section {width:100%}
+ .filters {grid-template-columns:minmax(0,1fr) auto}
+ #list {max-height:180px}
+ #list button {padding:10px 14px}
+ #list button small {display:none}
+ .detail {padding:16px}
+ #title {font-size:19px}
+ #footerControls .actions {width:100%}
+ .brand {font-size:16px}
+ .brand span {padding-left:8px;margin:0}
+ .logo {width:26px}
+}
+@media (max-width:355px) {
+ .brand {gap:6px;font-size:14px}
+ .wrap {padding:0 9px}
+ #help svg {display:none}
+ .actions {gap:5px}
+ .metric {padding:0 10px}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true">
+<defs>
+<symbol id="up" viewBox="0 0 24 24"><path d="M5 17 18 4M6 4h12v12"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M5 5l13 13M6 18h12V6"/></symbol>
+<symbol id="same" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></symbol>
+<symbol id="checkmark" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="hint" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7v.3"/></symbol>
+<symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+</defs>
+</svg>
+<header><div class="wrap">
+<div class="brand">
+<svg viewBox="0 0 36 36" class="logo" role="img" aria-label="SchemaSafeBench">
+<rect x="0" y="0" width="36" height="36" rx="10" fill="#444cd3" stroke="none"/>
+<path d="m8 13 10-5 10 5-10 5zM8 18l10 5 10-5M8 23l10 5 10-5" stroke="white" stroke-width="2"/>
+</svg>SchemaSafeBench <span>Studio</span></div>
+<div class="actions"><span class="flex subtle"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Local only</span>
+<button class="link" id="help">Guide <svg><use href="#hint"/></svg></button></div>
+</div></header>
+<main class="wrap">
+<div class="flex intro between">
+<div><div class="flex"><h1>Regression review</h1><span class="pill info" id="mode"></span></div>
+<p id="summary" role="status">Loading comparison…</p></div>
+<div class="actions">
+<button id="back" hidden>Return to session</button>
+<button id="open"><svg viewBox="0 0 24 24"><path d="M3 17V5h7l2 3h9v3M3 19l3-8h16l-3 8z"/></svg>Open report</button>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<button id="export" disabled><svg><use href="#save"/></svg>Export JSON</button>
+</div></div>
+<p id="banner" role="alert" hidden></p>
+<div id="workspace" hidden>
+<section class="panel metrics" aria-label="Suite results">
+<div class="metric"><div class="flex">Baseline accuracy</div><div class="number"><b id="baseScore"></b><small id="baseCount"></small></div><div class="track"><div id="before"></div></div></div>
+<div class="metric"><div class="flex">Candidate accuracy</div><div class="number"><b id="newScore"></b><small id="newCount"></small></div><div class="track"><div id="after"></div></div></div>
+<div class="metric"><div class="flex"><svg class="neg"><use href="#down"/></svg>Regressions</div><div class="number neg"><b id="lost"></b></div><small>Previously matched</small></div>
+<div class="metric"><div class="flex"><svg class="pos"><use href="#up"/></svg>Improvements</div><div class="number pos"><b id="gained"></b></div><small>Newly matched</small></div>
+</section>
+<div class="split">
+<section class="panel left" aria-label="Task list">
+<div class="flex between"><h2>Tasks</h2><span class="subtle" id="count" role="status"></span></div>
+<div class="filters">
+<label><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg>
+<input id="search" type="search" placeholder="Find a task" aria-label="Find a task"></label>
+<select id="filter" aria-label="Filter tasks">
+<option value="">All outcomes</option><option value="regression">Regressions</option>
+<option value="improvement">Improvements</option><option value="unchanged">Unchanged</option><option value="changed">Status changed</option>
+<option value="warning">Rule differs</option><option value="failed">Still failing</option>
+</select></div>
+<div id="list"></div><div id="empty" hidden>No tasks match. <button class="link" id="clear">Clear filters</button></div>
+</section>
+<section id="detail" class="panel detail" aria-label="Task details" tabindex="-1">
+<div class="meta"><code id="task"></code><span id="change"></span><span id="policy"></span></div>
+<h2 id="title"></h2>
+<div id="insight" class="flex"><svg><use href="#hint"/></svg><p id="reason"></p></div>
+<div id="queries">
+<div class="query"><div class="flex between"><h3>Baseline SQL</h3><span id="oldOutcome"></span></div><pre id="original"></pre></div>
+<div class="query"><div class="flex between"><h3><label for="edit">Candidate SQL</label></h3><div class="actions"><button class="link" id="restore">Use baseline</button><span id="newOutcome"></span></div></div>
+<pre id="readonly"></pre><textarea rows="2" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" id="edit" hidden></textarea></div>
+<div class="flex between" id="footerControls">
+<div class="actions"><button class="link" id="reset">Reset query</button><span class="subtle" id="pending"></span></div>
+<div class="actions">
+<button id="saveSql">Save predictions</button>
+<button id="run" class="primary"><svg viewBox="0 0 24 24"><path d="M6 4v16l14-8z" fill="currentColor"/></svg><span id="runLabel">Run checks</span></button>
+</div></div></div>
+<div id="compare" hidden><div>Baseline<b id="oldText"></b></div><div>Candidate<b id="newText"></b></div></div>
+<div id="rule" class="subtle"><p id="meaning"></p><p id="bag"></p></div>
+</section>
+</div>
+<footer class="flex between"><span id="footnote"></span><span id="fingerprint"></span></footer>
+</div>
+</main>
+<dialog id="guide"><div class="flex between"><h2>Using Studio</h2><button class="link" id="close">Close</button></div>
+<p>Choose a task to compare its original and new verdicts. A matching baseline that stops matching is a regression, even if total accuracy stays flat.</p>
+<p>Open a JSON report from <code>check --json</code> to inspect saved outcomes. Reports omit SQL, questions and result rows. Review task and suite IDs before sharing.</p>
+<p>To edit predictions and rerun checks, start a local session with the installed CLI and a controlled SQLite test suite.</p>
+<pre>schema-safe-bench studio
+schema-safe-bench studio --suite suite.yaml \
+  --baseline baseline.json \
+  --candidate candidate.json</pre>
+<p>Local sessions show private queries. Keep the session URL private and close the server with Ctrl+C. Changes stay in this tab until you download predictions. Reloading restores the original inputs.</p>
+</dialog>
+<noscript>This workspace needs JavaScript. Use the CLI for a text report.</noscript>
+<!-- samples -->
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const txt = (id, value) => { $(id).textContent = value; };
+const labels = {
+  regression:"Regression", improvement:"Improvement", unchanged:"Unchanged",
+  match:"Match", different:"Different", invalid:"Invalid", abstained:"Abstained",
+  execution_error:"Execution error", changed:"Status changed", warning:"Rule differs"
+};
+const rules = {
+  bag:"Bag comparison counts duplicates and checks column counts. Row order is ignored.",
+  ordered:"Ordered comparison checks rows in sequence, including duplicates and column counts.",
+  set:"Set comparison ignores row order and duplicate rows."
+};
+const symbols = {regression:"down", improvement:"up", match:"checkmark", unchanged:"same",
+                 different:"cross", invalid:"cross", execution_error:"cross", warning:"hint"};
+const outcomes = ["match","different","invalid","execution_error","abstained"];
+const sample = $("samples") ? JSON.parse($("samples").textContent) : null;
+let active, selected, home, busy = false;
+const imported = () => !active.questions;
+const differs = c => ["baseline", "candidate"].some(side =>
+  c[side+"_bag_match"] !== null && c[side+"_bag_match"] !== (c[side] === "match"));
+const label = c => c.change === "unchanged" && c.baseline !== c.candidate ? "changed" : c.change;
+const dirty = () => !imported() && active.report.cases.some(c => active.draft[c.task_id] !== active.candidate[c.task_id]);
+
+// Accept only version 1 comparison data. Reconstruct exports so extra fields never travel.
+function checkedReport(data) {
+  function require(ok) { if (!ok) throw new Error("Invalid report"); }
+  const validID = s => typeof s === "string" && /^[a-zA-Z0-9_.-]{1,128}$/.test(s);
+  require(data.format_version === "1" && validID(data.suite_id));
+  require(typeof data.suite_sha256 === "string" && /^[a-f0-9]{64}$/.test(data.suite_sha256));
+  require(Array.isArray(data.cases) && data.tasks === data.cases.length && data.tasks > 0);
+  const ids = new Set(), losses = [], gains = [];
+  let before = 0, after = 0;
+  const cases = data.cases.map(item => {
+    const {task_id,policy,baseline,candidate,change,baseline_bag_match,candidate_bag_match} = item;
+    require(validID(task_id) && !ids.has(task_id));
+    ids.add(task_id);
+    require(typeof policy === "string" && Object.hasOwn(rules, policy));
+    for (const [status,bag] of [[baseline,baseline_bag_match],[candidate,candidate_bag_match]]) {
+      require(outcomes.includes(status));
+      if (status === "match" || status === "different") {
+        require(typeof bag === "boolean");
+        if (policy === "bag") require(bag === (status === "match"));
+        if (policy === "ordered" && status === "match") require(bag);
+        if (policy === "set" && status === "different") require(!bag);
+      } else require(bag === null);
+    }
+    const a = baseline === "match", b = candidate === "match";
+    before += Number(a);
+    after += Number(b);
+    require(change === (a === b ? "unchanged" : a ? "regression" : "improvement"));
+    if (a && !b) losses.push(task_id);
+    if (!a && b) gains.push(task_id);
+    return {task_id,policy,baseline,candidate,change,baseline_bag_match,candidate_bag_match};
+  });
+  require(before === data.baseline_correct && after === data.candidate_correct);
+  require(JSON.stringify(losses) === JSON.stringify(data.regressions));
+  require(JSON.stringify(gains) === JSON.stringify(data.improvements));
+  return {format_version:"1",suite_id:data.suite_id,suite_sha256:data.suite_sha256,
+          tasks:cases.length, baseline_correct:before, candidate_correct:after,
+          regressions:losses, improvements:gains, cases};
+}
+
+function node(tag, text, className="") {
+  const e = document.createElement(tag);
+  e.textContent = text;
+  e.className = className;
+  return e;
+}
+function badge(status) {
+  const p = node("span", labels[status], "pill " + (status === "warning" ? "notice" : status));
+  if (symbols[status]) {
+    const icon = document.createElementNS("http://www.w3.org/2000/svg","svg");
+    const use = document.createElementNS(icon.namespaceURI,"use");
+    use.setAttribute("href","#"+symbols[status]);
+    icon.append(use);
+    p.prepend(icon);
+  }
+  return p;
+}
+function code(id, sql) {
+  const target = $(id);
+  target.replaceChildren();
+  for (const [index, value] of sql.split(/(\b(?:SELECT|SUM|DISTINCT|MAX|FROM|WHERE|AS|COUNT|ORDER|BY|AND|GROUP|JOIN|ON|LIMIT)\b|'[^'\n]*')/ig).entries()) {
+    target.append(index % 2 ? node("span",value,value.startsWith("'") ? "string" : "kw") : value);
+  }
+}
+function message(text="") {
+  txt("banner",text);
+  $("banner").hidden = !text;
+}
+function load(state) {
+  active = state;
+  message(active.failure);
+  $("workspace").hidden = false;
+  $("back").hidden = !imported() || !home;
+  txt("back",sample ? "Back to demo" : "Back to session");
+  txt("mode",imported() ? "Saved report" : sample ? "Shop preview" : active.demo ? "Live demo" : "Live session");
+  const r = state.report;
+  selected = r.regressions[0] || r.cases[0].task_id;
+  $("search").value = $("filter").value = "";
+  update();
+}
+function update() {
+  const r = active.report;
+  const score = n => +(100*n/r.tasks).toFixed(1)+"%";
+  for (const [prefix,n,bar] of [["base",r.baseline_correct,"before"],["new",r.candidate_correct,"after"]]) {
+    txt(prefix+"Score",score(n));
+    txt(prefix+"Count",n+" / "+r.tasks+" matched");
+    $(bar).style.width = score(n);
+  }
+  txt("lost",r.regressions.length);
+  txt("gained",r.improvements.length);
+  const result = !r.baseline_correct ? "No baseline matches to protect" :
+    r.regressions.length ? (r.baseline_correct === r.candidate_correct ?
+    "Score unchanged, but a previous match was lost" : "Regression detected") : "No lost matches";
+  txt("summary",r.suite_id+"   /   "+r.tasks+(r.tasks===1 ? " task" : " tasks")+"   ·   "+result);
+  txt("fingerprint","Suite SHA-256  "+r.suite_sha256.slice(0,12)+"…");
+  $("fingerprint").title = r.suite_sha256;
+  txt("footnote",imported() ? "Saved outcomes only. SQL and result rows are omitted." :
+      sample ? "Recorded SQLite checks on synthetic data. Start Studio from the CLI to edit SQL." :
+      "Changes stay in this tab. The source files are never overwritten.");
+  refreshList();
+  controls();
+}
+function refreshList() {
+  const query = $("search").value.trim().toLowerCase(), filter = $("filter").value;
+  const cases = active.report.cases;
+  const visible = cases.filter(c => {
+    const text = c.task_id+" "+(active.questions?.[c.task_id] || "");
+    return text.toLowerCase().includes(query) && (!filter ||
+      (filter==="failed" ? c.baseline !== "match" && c.candidate !== "match" :
+       filter==="warning" ? differs(c) : label(c) === filter));
+  });
+  if (!visible.some(c => c.task_id===selected)) selected = visible[0]?.task_id;
+  txt("count",visible.length+" of "+cases.length);
+  $("empty").hidden = !!visible.length;
+  $("detail").hidden = !visible.length;
+  const list = $("list");
+  list.replaceChildren();
+  for (const c of visible) {
+    const id = c.task_id, item = node("button","");
+    item.setAttribute("aria-pressed",String(id===selected));
+    const head = node("span","","flex between");
+    head.append(node("code",id),badge(differs(c) && label(c)==="unchanged" ? "warning" : label(c)));
+    item.append(head,node("small",active.questions?.[id] || labels[c.baseline]+" → "+labels[c.candidate]));
+    item.onclick = () => {
+      selected = id;
+      for (const other of list.children) other.setAttribute("aria-pressed",String(other === item));
+      detail(c);
+      if (matchMedia("(max-width:730px)").matches) $("detail").focus();
+    };
+    list.append(item);
+  }
+  if (visible.length) detail(visible.find(c => c.task_id===selected));
+}
+function detail(c) {
+  const id = c.task_id;
+  txt("task",id);
+  $("change").replaceChildren(badge(label(c)));
+  txt("policy",c.policy[0].toUpperCase()+c.policy.slice(1)+" comparison");
+  txt("title",active.questions?.[id] || "Task outcomes");
+  let explanation;
+  if (c.change==="regression") {
+    explanation = {
+      invalid:"The candidate failed validation. Check the table and column names and use one read-only query.",
+      execution_error:"SQLite could not run the candidate. Check the functions and syntax against your fixture.",
+      abstained:"The candidate abstained on a task the baseline answered correctly.",
+      different:"The baseline matched the reference. The candidate returned a different result. Check joins, filters and grouping."
+    }[c.candidate];
+  } else if (c.change==="improvement") {
+    explanation = "The candidate now matches the reference. The baseline did not.";
+  } else if (c.candidate !== "match") {
+    explanation = "Neither version matched the reference. This task cannot protect against a lost match yet.";
+  } else explanation = "Both versions match the reference under this task’s comparison rule.";
+  if (active.demo && id==="paid" && active.candidate.paid===active.initial.paid) {
+    explanation = "Paid revenue rose from 50 to 140. The candidate includes a refunded order worth 90. Restore the payment status filter and compare again.";
+  }
+  $("insight").className = "flex "+c.change;
+  txt("reason",explanation);
+  $("queries").hidden = imported();
+  $("compare").hidden = !imported();
+  if (imported()) {
+    $("edit").value = "";
+    txt("original","");
+    txt("readonly","");
+    txt("oldText",labels[c.baseline]);
+    txt("newText",labels[c.candidate]);
+  } else {
+    $("oldOutcome").replaceChildren(badge(c.baseline));
+    $("newOutcome").replaceChildren(badge(c.candidate));
+    code("original", active.baseline[id]);
+    if (sample) code("readonly",active.candidate[id]);
+    else $("edit").value = active.draft[id];
+    controls();
+  }
+  const bagLabel = value => value===null ? "unavailable" : value ? "match" : "different";
+  txt("meaning",rules[c.policy]);
+  txt("bag", c.policy==="bag" ? "" : "Duplicate-sensitive check: "+bagLabel(c.baseline_bag_match)+
+      " → "+bagLabel(c.candidate_bag_match)+(differs(c) ? ". This differs from the task rule." : "."));
+}
+function controls() {
+  const pending = dirty();
+  $("summary").classList.toggle("pending", pending);
+
+  $("export").disabled = busy || pending || !!active.failure;
+  $("open").disabled = busy || pending;
+  $("file").disabled = busy || pending;
+  $("saveSql").disabled = busy || pending || !!active.failure;
+  $("restore").disabled = $("reset").disabled = $("edit").disabled = $("run").disabled = busy;
+  for (const id of ["edit","restore","reset","saveSql"]) $(id).hidden = !!sample;
+  $("readonly").hidden = !sample;
+  txt("pending",sample ? "Recorded example" : pending ? "Unrun edits · showing previous results" :
+      active.failure ? "Last check failed" : active.ran ? "Checks complete" : "");
+  if (sample) txt("runLabel", active.corrected ? "Show original" : "Preview revenue fix");
+  else txt("runLabel",busy ? "Checking…" : "Run checks");
+}
+function changeQuery(value) {
+  active.draft[selected] = value;
+  controls();
+}
+$("edit").oninput = e => changeQuery(e.target.value);
+$("restore").onclick = () => changeQuery($("edit").value = active.baseline[selected]);
+$("reset").onclick = () => changeQuery($("edit").value = active.initial[selected]);
+$("search").oninput = $("filter").onchange = refreshList;
+$("clear").onclick = () => {
+  $("search").value = $("filter").value = "";
+  refreshList();
+  $("search").focus();
+};
+$("help").onclick = () => $("guide").showModal();
+$("close").onclick = () => $("guide").close();
+$("open").onclick = () => $("file").click();
+$("back").onclick = () => load(home);
+$("file").onchange = async event => {
+  const file = event.target.files[0];
+  event.target.value = "";
+  if (!file) return;
+  try {
+    if (file.size > 8*1024*1024) throw new Error();
+    const report = checkedReport(JSON.parse(await file.text()));
+    if (!busy && (!active || !dirty())) load({report});
+  } catch {
+    message("Choose a complete, consistent version 1 JSON report from check --json (up to 8 MiB).");
+  }
+};
+function download(name, data) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)+"\n"],{type:"application/json"}));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href),1000);
+}
+$("export").onclick = () => download("comparison.json",active.report);
+$("saveSql").onclick = () => {
+  if (confirm("Download candidate SQL for all tasks? This file contains raw queries. Keep it private.")) {
+    download("candidate.json",active.candidate);
+  }
+};
+function session(state) {
+  return {...state,report:checkedReport(state.report),initial:{...state.candidate},draft:{...state.candidate}};
+}
+$("run").onclick = async () => {
+  if (busy || imported()) return;
+  if (sample) {
+    const corrected = !active.corrected;
+    home = session(sample.original);
+    if (corrected) {
+      home.corrected = true;
+      home.report = checkedReport(sample.fixed);
+      home.candidate = {...home.candidate,paid:home.baseline.paid};
+      home.draft = {...home.candidate};
+    }
+    load(home);
+    return;
+  }
+  busy = true;
+  controls();
+  message();
+  try {
+    const response = await fetch("check",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({candidate:active.draft})});
+    const result = await response.json();
+    if (!response.ok) {
+      active.failure = (result.error || "Check failed.")+" Showing previous results.";
+      return;
+    }
+    active.report = checkedReport(result.report);
+    active.failure = "";
+    active.ran = true;
+    active.candidate = {...active.draft};
+    $("filter").value = "";
+    update();
+  } catch {
+    active.failure = "Check unavailable. Showing previous results. Confirm the local session is still running.";
+  } finally {
+    busy = false;
+    message(active.failure);
+    controls();
+  }
+};
+async function start() {
+  try {
+    const data = sample ? sample.original : await (await fetch("state",{cache:"no-store"})).json();
+    home = session(data);
+    load(home);
+  } catch {
+    txt("summary","Session unavailable");
+    message("Start a session with schema-safe-bench studio, or open a saved JSON report.");
+  }
+}
+start();
+</script>
+</body>
+</html>

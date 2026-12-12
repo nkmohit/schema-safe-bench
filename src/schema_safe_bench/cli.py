@@ -160,6 +160,42 @@ def demo(json_path: JsonPath = None, html_path: HtmlPath = None) -> None:
 
 
 @app.command()
+def studio(
+    suite: Annotated[
+        Path | None, typer.Option(exists=True, dir_okay=False, help="Suite YAML.")
+    ] = None,
+    baseline: Annotated[
+        Path | None, typer.Option(exists=True, dir_okay=False, help="Baseline predictions JSON.")
+    ] = None,
+    candidate: Annotated[
+        Path | None, typer.Option(exists=True, dir_okay=False, help="Candidate predictions JSON.")
+    ] = None,
+    no_open: Annotated[
+        bool, typer.Option("--no-open", help="Print the URL without opening it.")
+    ] = False,
+) -> None:
+    """Edit and rerun candidates locally. Omit all three input paths for the synthetic shop."""
+    from schema_safe_bench.studio.server import serve
+
+    with _check_errors():
+        if suite is None and baseline is None and candidate is None:
+            with TemporaryDirectory() as directory:
+                root = Path(directory) / "shop"
+                create_shop(root)
+                serve(
+                    root / "suite.yaml",
+                    root / "baseline.json",
+                    root / "candidate.json",
+                    demo=True,
+                    open_browser=not no_open,
+                )
+        elif suite is None or baseline is None or candidate is None:
+            raise CheckError("Supply --suite, --baseline and --candidate together.")
+        else:
+            serve(suite, baseline, candidate, demo=False, open_browser=not no_open)
+
+
+@app.command()
 def init(
     example: Annotated[Example, typer.Option(help="Example suite to create.")] = Example.shop,
     output: Annotated[Path, typer.Option(file_okay=False, help="New directory.")] = Path("shop"),

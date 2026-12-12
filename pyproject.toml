@@ -65,6 +65,7 @@ quote-style = "double"
 [tool.hatch.build.targets.sdist]
 include = [
   "/src/schema_safe_bench/**/*.py",
+  "/src/schema_safe_bench/studio/index.html",
   "/README.md",
   "/pyproject.toml",
   "/LICENSE",
