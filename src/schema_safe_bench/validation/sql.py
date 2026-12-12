@@ -11,7 +11,10 @@ _BLOCKED_FUNCTIONS = {"load_extension", "readfile", "writefile"}
 class SqlValidator:
     """Validate one candidate against the read-only policy and real catalog."""
 
-    def __init__(self, catalog: Catalog, *, max_query_length: int = 20_000) -> None:
+    def __init__(
+        self, catalog: Catalog, *, max_query_length: int = 20_000, preserve_input: bool = False
+    ) -> None:
+        self.preserve_input = preserve_input
         self.catalog = catalog
         self.max_query_length = max_query_length
         self._tables = {table.name.casefold(): table for table in catalog.tables}
@@ -145,7 +148,11 @@ class SqlValidator:
             )
         return ValidationResult(
             status="valid",
-            normalized_sql=statement.sql(dialect="sqlite", pretty=False),
+            # Local suites score the submitted SQL. Re-rendering can accidentally
+            # repair syntax or remove a CTE column list. Keep the original study default.
+            normalized_sql=sql
+            if self.preserve_input
+            else statement.sql(dialect="sqlite", pretty=False),
             referenced_tables=sorted(set(referenced_tables), key=str.casefold),
             referenced_columns=sorted(set(referenced_columns), key=str.casefold),
         )

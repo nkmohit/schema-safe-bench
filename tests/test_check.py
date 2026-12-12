@@ -281,3 +281,32 @@ def test_real_html_and_json_agree(shop, tmp_path):
     assert "1 regression despite a flat score" in html
     assert report["suite_sha256"] in html
     assert "SELECT SUM" not in html and "Asha" not in html
+
+
+def test_sqlite_must_accept_the_actual_prediction(shop):
+    _change_json(
+        shop / "candidate.json", paid="SELECT SUM(amount), FROM orders WHERE status='paid'"
+    )
+    result = _check(shop)
+    assert result.exit_code == 1
+    assert "paid (bag)  match -> execution_error  regression" in result.output
+
+
+def test_sqlite_must_accept_the_actual_reference(shop):
+    path = shop / "suite.yaml"
+    path.write_text(path.read_text().replace("SUM(amount) FROM", "SUM(amount), FROM"))
+    assert _check(shop).exit_code == 2
+
+
+def test_preserve_named_cte_columns_in_local_check(shop):
+    query = "WITH t(v) AS (SELECT amount FROM orders WHERE status='paid') SELECT SUM(t.v) FROM t"
+    _change_json(shop / "candidate.json", paid=query)
+    assert _check(shop).exit_code == 0
+
+
+def test_out_of_range_progress_interval_is_an_input_error(shop):
+    path = shop / "suite.yaml"
+    path.write_text(
+        path.read_text().replace("progress_interval: 1000", "progress_interval: 9999999999")
+    )
+    assert _check(shop).exit_code == 2
