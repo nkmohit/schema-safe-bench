@@ -14,49 +14,45 @@ See which answers broke, even when the overall score stayed flat.
 
 ## Try it
 
-Run the published wheel directly with [uv](https://docs.astral.sh/uv/) in an empty directory.
+Start in an empty directory with [uv](https://docs.astral.sh/uv/). Run these Bash
+commands in the same terminal. The first run downloads the release and its
+dependencies. The checks use local data and need no API key.
 
 ```bash
-uvx --python 3.12 --from https://github.com/nkmohit/schema-safe-bench/releases/download/v0.2.0/schema_safe_bench-0.2.0-py3-none-any.whl schema-safe-bench demo --html shop.html
+wheel=https://github.com/nkmohit/schema-safe-bench/releases/download/v0.2.0/schema_safe_bench-0.2.0-py3-none-any.whl
+uvx --python 3.12 --from "$wheel" schema-safe-bench demo --html shop.html
 ```
 
-Open `shop.html` to explore the result. Use a new report path for each run.
-
-### Run from source
-
-Use Python 3.12 and [uv](https://docs.astral.sh/uv/). After installation, the demo
-and local checks run offline without model credentials or benchmark downloads.
-
-```bash
-git clone https://github.com/nkmohit/schema-safe-bench.git
-cd schema-safe-bench
-uv sync --locked
-uv run --locked schema-safe-bench demo --html results/local/demo.html
-```
-
-Open `results/local/demo.html` in a browser. In this synthetic shop, **both versions
-score 3/5**. The candidate fixes refund counting but includes a refunded order in
-paid revenue, changing the answer from **50 to 140**. It also drops a repeated
-customer name. The report flags the duplicate even though that task accepts a set.
+Open `shop.html` in a browser. Use a fresh report path for each run.
+In this synthetic shop, **both versions score 3/5**. The candidate fixes refund
+counting but includes a refunded order in paid revenue, changing the answer
+from **50 to 140**. It also drops a repeated customer name. The report flags
+the duplicate even though that task accepts a set.
 
 ![Shop report showing the paid revenue regression, refund improvement and duplicate-sensitive disagreement](docs/assets/shop-report.png)
 
 ## Reproduce the failure
 
-Create an editable example and run the same check you would use in CI.
+Create an editable example and run the same check you would use in CI. Keep
+using the release URL in `$wheel`. The demo above created only the HTML report.
 
 ```bash
-uv run --locked schema-safe-bench init --example shop --output results/local/shop
-uv run --locked schema-safe-bench check \
-  --suite results/local/shop/suite.yaml \
-  --baseline results/local/shop/baseline.json \
-  --candidate results/local/shop/candidate.json
+uvx --python 3.12 --from "$wheel" schema-safe-bench init --example shop
+uvx --python 3.12 --from "$wheel" schema-safe-bench check \
+  --suite shop/suite.yaml \
+  --baseline shop/baseline.json \
+  --candidate shop/candidate.json
 ```
 
-**Expected exit code 1.** The `paid` task lost a match. In
-`results/local/shop/candidate.json`, change the value of `paid` to
-`"SELECT SUM(amount) FROM orders WHERE status = 'paid'"`. Rerun just the
-`check` command. The candidate now scores 4/5 and the check exits 0.
+**Expected exit code 1.** The `paid` task lost a match. In `shop/candidate.json`,
+replace just the `paid` line with the following, keeping its trailing comma.
+
+```text
+  "paid": "SELECT SUM(amount) FROM orders WHERE status = 'paid'",
+```
+
+Rerun the `check` command without repeating `init`. The candidate now scores
+**4/5** and the check exits **0**.
 
 For your own test, export a JSON object mapping each task ID to one SQLite query
 or `ABSTAIN` from each version of your application. Pick whether duplicates and
@@ -68,6 +64,20 @@ read-only. A match on one fixture can still be accidental. Review [execution
 limits](docs/safety-policy.md) and [security guidance](SECURITY.md) before use.
 Local check reports omit questions, SQL and result rows. Choose non-sensitive
 suite and task IDs because these remain visible.
+
+### Run from source
+
+For development or research, use the repository's Python 3.12 environment.
+
+```bash
+git clone https://github.com/nkmohit/schema-safe-bench.git
+cd schema-safe-bench
+uv sync --locked
+uv run --locked schema-safe-bench demo --html results/local/demo.html
+```
+
+From the checkout root, replace `uvx --python 3.12 --from "$wheel"` with
+`uv run --locked` in the examples above to run the checked-out code.
 
 ### Try a second database
 

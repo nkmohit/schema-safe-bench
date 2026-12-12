@@ -7,20 +7,22 @@ SQLite executes the original SQL text. The historical BIRD runner executes a
 rendered form of the parsed SQL. Both paths require the read-only checks.
 A valid SQLite extension that the parser cannot resolve can still be rejected.
 
-The commands below assume [the checkout is installed](../README.md#try-it). Run
-them from its root. If you already installed the wheel in an active Python 3.12
-environment, run `schema-safe-bench` directly without the `uv run --locked` prefix.
-
 ## Build a first suite
 
-Generate the shop fixture in a fresh directory. If you already ran the README
-example, use that directory and skip this command.
+Start with [uv](https://docs.astral.sh/uv/) in an empty directory. If you followed
+[the README](../README.md#reproduce-the-failure) and already have `shop/suite.yaml`,
+reuse that directory and skip the `init` line. Keep `$wheel` set in the same Bash session.
 
 ```bash
-uv run --locked schema-safe-bench init --example shop --output results/local/shop
+wheel=https://github.com/nkmohit/schema-safe-bench/releases/download/v0.2.0/schema_safe_bench-0.2.0-py3-none-any.whl
+uvx --python 3.12 --from "$wheel" schema-safe-bench init --example shop
 ```
 
-The directory contains `shop.sqlite`, a five-task `suite.yaml`, `baseline.json` and
+Use `uv run --locked` in place of `uvx --python 3.12 --from "$wheel"` when
+[running from source](../README.md#run-from-source). If the wheel is installed
+in an active Python 3.12 environment, run `schema-safe-bench` directly.
+
+The `shop/` directory contains `shop.sqlite`, a five-task `suite.yaml`, `baseline.json` and
 `candidate.json`. To try a smaller test, save these three **new files** alongside
 the example database.
 
@@ -60,12 +62,12 @@ tasks:
 ```
 
 ```bash
-uv run --locked schema-safe-bench check \
-  --suite results/local/shop/revenue.yaml \
-  --baseline results/local/shop/before.json \
-  --candidate results/local/shop/after.json \
-  --json results/local/revenue.json \
-  --html results/local/revenue.html
+uvx --python 3.12 --from "$wheel" schema-safe-bench check \
+  --suite shop/revenue.yaml \
+  --baseline shop/before.json \
+  --candidate shop/after.json \
+  --json revenue.json \
+  --html revenue.html
 ```
 
 The command writes both reports and exits 1. The new revenue query includes a
@@ -105,14 +107,19 @@ diagnostic still score according to the declared task policy.
 
 ## Use in CI
 
-After your job installs the package and prepares a controlled fixture and two
-prediction files, run the checker as a normal step. This GitHub Actions example
-assumes a checkout with `uv` installed and test inputs under `fixtures/`.
+Add this step to your own GitHub Actions job after checking out your project,
+installing `uv` and preparing test inputs under `fixtures/`. Put the static SQLite
+database beside `suite.yaml` or in a subdirectory and point `database` at it.
+The release runs in an isolated environment, so your project needs no Python
+lockfile or SchemaSafeBench checkout.
 
 ```yaml
 - name: Check SQL regressions
+  shell: bash
+  env:
+    WHEEL: https://github.com/nkmohit/schema-safe-bench/releases/download/v0.2.0/schema_safe_bench-0.2.0-py3-none-any.whl
   run: |
-    uv run --locked schema-safe-bench check \
+    uvx --python 3.12 --from "$WHEEL" schema-safe-bench check \
       --suite fixtures/suite.yaml \
       --baseline fixtures/baseline.json \
       --candidate fixtures/candidate.json \
@@ -142,15 +149,16 @@ and can store raw responses and result rows.
 
 ## Python API
 
-Run this example after creating the two-task files above. The function returns a
-JSON-ready dictionary. Your application decides whether to fail the build.
+After creating the two-task files above, save this as `check_revenue.py` beside
+the `shop/` directory. The function returns a JSON-ready dictionary. Your
+application decides whether to fail the build.
 
 ```python
 from pathlib import Path
 
 from schema_safe_bench.check import check_suite
 
-root = Path("results/local/shop")
+root = Path("shop")
 report = check_suite(root / "revenue.yaml", root / "before.json", root / "after.json")
 for case in report["cases"]:
     if case["change"] == "regression":
@@ -160,6 +168,14 @@ if report["regressions"]:
     raise SystemExit(1)
 ```
 
+Run it in an isolated Python environment with the same release. The original
+two-task example prints `paid` and `names` regressions and exits 1.
+
+```bash
+uv run --python 3.12 --with "$wheel" python check_revenue.py
+```
+
+From the source checkout, use `uv run --locked python check_revenue.py` instead.
 Allow input and database errors to fail your job. Treat a missing report as an
 incomplete check. When debugging a mismatch, inspect the corresponding SQL locally
 and confirm the fixture actually distinguishes the two interpretations.
