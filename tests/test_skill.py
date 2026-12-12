@@ -62,6 +62,7 @@ def test_skill_commands_detect_a_lost_match_and_a_fix(tmp_path, monkeypatch):
     assert data["improvements"] == ["refund"]
     assert data["baseline_correct"] == data["candidate_correct"] == 3
     assert Path("report.html").is_file()
+    assert "paid" in Path("report.md").read_text()
 
     candidate = Path("shop/candidate.json")
     revised = json.loads(candidate.read_text())
@@ -72,3 +73,15 @@ def test_skill_commands_detect_a_lost_match_and_a_fix(tmp_path, monkeypatch):
     fresh = [arg.replace("report.", "fixed.") for arg in check]
     assert runner.invoke(app, fresh).exit_code == 0
     assert json.loads(Path("fixed.json").read_text())["regressions"] == []
+
+    assert "paid" not in Path("fixed.md").read_text()
+
+    assert runner.invoke(app, ["init", "--example", "retail"]).exit_code == 0
+    retail = [arg.replace("shop/", "retail/").replace("report.", "retail.") for arg in check]
+    assert runner.invoke(app, retail).exit_code == 1
+    snapshots = json.loads(Path("retail.json").read_text())["snapshots"]
+    assert {s["snapshot_id"]: s["report"]["regressions"] for s in snapshots} == {
+        "single": [],
+        "split": ["tea-shipping"],
+    }
+    assert "tea-shipping" in Path("retail.md").read_text()

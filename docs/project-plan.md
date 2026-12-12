@@ -6,15 +6,20 @@ The [shop](studio.md), [retail](../examples/retail/README.md) and
 [recorded BIRD replay](smoke-audit.md) exercise the checker. A developer must
 confirm a real catch in their own work for the milestone to count.
 
+## Available in 0.4.0
+
+[Named snapshots](snapshots.md) expose the retail overcount in a single run,
+including when the passing fixture comes first. [Markdown summaries](local-suites.md#publish-a-job-summary)
+show which baseline answers are protected and warn when none matched.
+
 ## What to test next
 
 | Priority | Problem | Proposed change and evidence of success |
 |---|---|---|
-| 1 | A query can be right by accident on one fixture. | Run a suite on several named snapshots. Always finish the retail pair in either order. Show which snapshot exposes the overcount. Exit 2 for incomplete evidence, otherwise 1 for any lost match. |
-| 2 | A green check can cover very few correct baseline answers. | Show baseline coverage and candidate failure counts in a redacted PR summary. Include checker and SQLite versions. Make a minimum coverage gate opt-in and preserve existing JSON readers. |
-| 3 | Preparing the first suite requires hand-written YAML. | Generate a starter from a developer-approved test database or a small local CSV. Require a reviewed reference and a counterexample before activating each task. Never infer correctness from the candidate. |
-| 4 | New users may lack prediction exports. | Provide a small example application that saves predictions before and after a prompt change. Test the workflow in a separate project with no checkout of this repository. |
-| 5 | SQL behavior varies between engines. | Evaluate a second local engine only after a user shares a concrete use case. Require dialect-specific validation, time limits, comparison tests and fixture isolation first. |
+| 1 | Preparing the first suite requires hand-written YAML. | Generate a starter from a developer-approved test database or a small local CSV. Require a reviewed reference and a counterexample before activating each task. Never infer correctness from the candidate. |
+| 2 | New users may lack prediction exports. | Provide a small example application that saves predictions before and after a prompt change. Test the workflow in a separate project with no checkout of this repository. |
+| 3 | Some teams need a minimum number of protected answers. | Test an opt-in baseline coverage gate with users. Preserve the default exit codes and version 1 reports. |
+| 4 | SQL behavior varies between engines. | Evaluate a second local engine only after a user shares a concrete use case. Require dialect-specific validation, time limits, comparison tests and fixture isolation first. |
 
 ## Evidence to collect
 

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.0 · 2026-12-12
+
+- Check saved predictions against [named SQLite snapshots](docs/snapshots.md)
+  in one command. Start with `init --example retail`. Version 1 suites keep
+  their report format. Version 2 groups retain completed results and return
+  exit 2 if any snapshot is incomplete.
+- Open grouped reports in [Studio](docs/studio.md) and compare outcomes offline.
+  Use a single-database suite for live editing.
+- Add `check --summary` for [Markdown job summaries](docs/local-suites.md#publish-a-job-summary)
+  and warn when the baseline has no matches to protect. The regression gate
+  remains unchanged. The [agent skill](docs/agent-skill.md) now reads both formats.
+- Handle a malformed CTE body as invalid SQL in local checks. Previously a
+  bare identifier in place of a query could stop the check without a report.
+
 ## 0.3.0 · 2026-12-12
 
 - Edit candidate SQL and rerun a controlled suite in [Studio](docs/studio.md).
