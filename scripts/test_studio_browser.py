@@ -81,15 +81,40 @@ def exercise(page, *, live: bool, root: Path) -> None:
     page.locator("#file").set_input_files(bad)
     expect(page.locator("#banner")).to_be_visible()
     expect(page.locator("#newScore")).to_have_text("80%")
+    if live:
+        # A failed rerun must not let the user export the previous green result.
+        page.route(
+            "**/check",
+            lambda route: route.fulfill(status=409, json={"error": "Fixture changed."}),
+            times=1,
+        )
+        page.locator("#run").click()
+        expect(page.locator("#banner")).to_contain_text("Fixture changed")
+        expect(page.locator("#export")).to_be_disabled()
+        expect(page.locator("#saveSql")).to_be_disabled()
+    path.write_text(json.dumps(report | {"suite_id": "x" * 128}))
     page.locator("#file").set_input_files(path)
     expect(page.locator("#back")).to_be_visible()
     expect(page.locator("#banner")).to_be_hidden()
     expect(page.locator("#queries")).to_be_hidden()
+    page.set_viewport_size({"width": 390, "height": 820})
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.set_viewport_size({"width": 1360, "height": 940})
     page.locator("#back").click()
     if live:
+        expect(page.locator("#banner")).to_contain_text("Fixture changed")
+        expect(page.locator("#export")).to_be_disabled()
         page.locator("#reset").click()
     page.locator("#run").click()
     expect(page.locator("#lost")).to_have_text("1")
+    expect(page.locator("#export")).to_be_enabled()
+    expect(page.locator("#banner")).to_be_hidden()
+
+    report["cases"][0].update(policy="ordered", baseline_bag_match=False)
+    path.write_text(json.dumps(report))
+    page.locator("#file").set_input_files(path)
+    expect(page.locator("#banner")).to_be_visible()
+    expect(page.locator("#back")).to_be_hidden()
 
 
 def main() -> None:

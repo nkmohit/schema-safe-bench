@@ -42,8 +42,11 @@ h1 {font-size:29px;letter-spacing:-.95px;line-height:1.2}
 h2 {font-size:17px;letter-spacing:-.35px}
 h3 {font-size:14px}
 .intro {margin:30px 0 21px;flex-wrap:wrap;gap:15px}
-.intro p {margin-top:7px;color:var(--muted)}
+.intro>div {min-width:0;max-width:100%}
+.intro>div>.flex {flex-wrap:wrap}
+.intro p {margin-top:7px;color:var(--muted);overflow-wrap:anywhere}
 .panel {border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 4px #1f355206;overflow:hidden}
+#summary.pending::after {content:" · Unrun edits";font-weight:650;color:#935200}
 .metrics {display:grid;grid-template-columns:1.36fr 1.36fr 1fr 1fr;margin-bottom:20px;padding:21px 0}
 .metric {padding:0 clamp(16px,2.1vw,34px);font-weight:500}
 .metric+.metric {border-left:1px solid var(--line)}
@@ -430,6 +433,8 @@ function detail(c) {
 }
 function controls() {
   const pending = dirty();
+  $("summary").classList.toggle("pending", pending);
+
   $("export").disabled = busy || pending || !!active.failure;
   $("open").disabled = busy || pending;
   $("file").disabled = busy || pending;
