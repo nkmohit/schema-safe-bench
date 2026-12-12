@@ -50,12 +50,13 @@ def test_skill_commands_detect_a_lost_match_and_a_fix(tmp_path, monkeypatch):
     for block in re.findall(r"```bash\n(.*?)\n```", (SKILL / "SKILL.md").read_text(), re.S):
         args = shlex.split(block.replace("\\\n", ""))
         if args[0] == "schema-safe-bench":
-            commands[args[1]] = args[1:]
+            example = "retail" if "retail" in args or "retail/suite.yaml" in args else "shop"
+            commands[example, args[1]] = args[1:]
 
     runner = CliRunner()
-    assert runner.invoke(app, commands["demo"]).exit_code == 0
-    assert runner.invoke(app, commands["init"]).exit_code == 0
-    check = commands["check"]
+    assert runner.invoke(app, commands["shop", "demo"]).exit_code == 0
+    assert runner.invoke(app, commands["shop", "init"]).exit_code == 0
+    check = commands["shop", "check"]
     assert runner.invoke(app, check).exit_code == 1
     data = json.loads(Path("report.json").read_text())
     assert data["regressions"] == ["paid"]
@@ -76,9 +77,8 @@ def test_skill_commands_detect_a_lost_match_and_a_fix(tmp_path, monkeypatch):
 
     assert "paid" not in Path("fixed.md").read_text()
 
-    assert runner.invoke(app, ["init", "--example", "retail"]).exit_code == 0
-    retail = [arg.replace("shop/", "retail/").replace("report.", "retail.") for arg in check]
-    assert runner.invoke(app, retail).exit_code == 1
+    assert runner.invoke(app, commands["retail", "init"]).exit_code == 0
+    assert runner.invoke(app, commands["retail", "check"]).exit_code == 1
     snapshots = json.loads(Path("retail.json").read_text())["snapshots"]
     assert {s["snapshot_id"]: s["report"]["regressions"] for s in snapshots} == {
         "single": [],

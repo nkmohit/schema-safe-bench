@@ -25,8 +25,9 @@ Never silently substitute the demo for a missing project evaluation.
 
 ## Run locally
 
-Use a trusted installed `schema-safe-bench` CLI (tested with 0.4.0) and record
-`schema-safe-bench --version`. If unavailable and downloads are permitted, use the
+Record `schema-safe-bench --version` for the trusted installed CLI. Use 0.4.0
+or later for named snapshots and `--summary`. If the installed CLI is missing
+or too old and downloads are permitted, use the
 following command and replace the final `--version` with the arguments after
 `schema-safe-bench` in each example. The first use may download Python and dependencies.
 
@@ -47,10 +48,6 @@ To try the CI workflow on editable synthetic inputs, create the shop example fir
 schema-safe-bench init --example shop
 ```
 
-For the synthetic retail check, run `schema-safe-bench init --example retail`
-instead. Replace the three `shop/` prefixes below with `retail/`. The bundled
-candidate loses a match on `split` only, so expect exit 1.
-
 For a project check, substitute its three approved paths below. Use fresh local
 report paths outside version control. Quote paths as arguments and keep SQL out
 of shell commands. Capture the check's own exit code before running anything else.
@@ -64,6 +61,24 @@ schema-safe-bench check \
   --json report.json \
   --html report.html \
   --summary report.md
+```
+
+For the synthetic retail check, use a fresh directory and run these commands
+instead. The candidate loses a match on `split` only, so expect exit 1.
+
+```bash
+schema-safe-bench init --example retail
+```
+
+```bash
+schema-safe-bench check \
+  --suite retail/suite.yaml \
+  --baseline retail/baseline.json \
+  --candidate retail/candidate.json \
+  --fail-on regression \
+  --json retail.json \
+  --html retail.html \
+  --summary retail.md
 ```
 
 The optional `--summary` writes Markdown for local review. The task lists may

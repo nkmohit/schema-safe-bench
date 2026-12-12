@@ -10,7 +10,7 @@ confirm a real catch in their own work for the milestone to count.
 
 [Named snapshots](snapshots.md) expose the retail overcount in a single run,
 including when the passing fixture comes first. [Markdown summaries](local-suites.md#publish-a-job-summary)
-show which baseline answers are protected and warn when none matched.
+show how many baseline answers are protected and warn when none matched.
 
 ## What to test next
 
