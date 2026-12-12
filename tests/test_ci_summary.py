@@ -138,3 +138,24 @@ def test_verify_all_destinations_before_writing_summary(shop, tmp_path, kind):
     if kind == "existing":
         assert summary.read_text() == "retain"
     assert not (tmp_path / "missing").exists()
+
+
+def test_late_destination_collision_does_not_publish_partial_reports(shop, tmp_path, monkeypatch):
+    comparison = tmp_path / "out.json"
+    html = tmp_path / "out.html"
+    summary = tmp_path / "out.md"
+    original = Path.open
+
+    def collide(path, *args, **kwargs):
+        if path == summary.resolve() and args[:1] == ("x",):
+            # Simulate the path becoming occupied after the preflight.
+            with original(path, "x") as stream:
+                stream.write("keep this report")
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", collide)
+    result = _check(shop, "--json", comparison, "--html", html, "--summary", summary)
+    assert result.exit_code == 2
+    assert summary.read_text() == "keep this report"
+    assert not comparison.exists() and not html.exists()
+    assert "Wrote " not in result.output

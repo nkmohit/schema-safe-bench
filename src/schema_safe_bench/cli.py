@@ -1,9 +1,10 @@
 """Command-line entry point."""
 
 import json
+import os
 import sqlite3
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from enum import StrEnum
 from itertools import combinations
 from pathlib import Path
@@ -117,10 +118,12 @@ def _publish_check(
         if path.exists() or path.is_symlink():
             raise CheckError(f"Output already exists: {path}")
     try:
-        resolved = [path.resolve() for path in paths]
+        resolved = {path: path.resolve() for path in paths}
+        if len(resolved) != len(paths):
+            raise CheckError("Reports must have separate output paths")
     except RuntimeError:
         raise CheckError("Cannot resolve report output path") from None
-    for left, right in combinations(resolved, 2):
+    for left, right in combinations(resolved.values(), 2):
         if left.is_relative_to(right) or right.is_relative_to(left):
             raise CheckError("Reports must have separate output paths")
 
@@ -133,11 +136,24 @@ def _publish_check(
         outputs[html_path] = render_report(report)
     if summary_path:
         outputs[summary_path] = render_summary(report)
-    for path in outputs:
+    for path in resolved.values():
         path.parent.mkdir(parents=True, exist_ok=True)
-    for path, content in outputs.items():
-        with path.open("x", encoding="utf-8") as stream:
-            stream.write(content)
+    created: dict[Path, os.stat_result] = {}
+    try:
+        for destination, content in outputs.items():
+            path = resolved[destination]
+            with path.open("x", encoding="utf-8") as stream:
+                created[path] = os.fstat(stream.fileno())
+                stream.write(content)
+    except OSError:
+        # An alias on a case-insensitive volume can pass the preflight.
+        # Roll back only files we created that still have the same identity.
+        for path, identity in created.items():
+            with suppress(OSError):
+                if os.path.samestat(identity, path.lstat()):
+                    path.unlink()
+        raise
+    for path in outputs:
         typer.echo(f"Wrote {path}")
 
     total = report["tasks"]
