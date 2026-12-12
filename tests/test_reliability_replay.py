@@ -56,9 +56,18 @@ def test_b6_and_b7_replay_on_a_tiny_database(
             "SQL": "SELECT name FROM customers",
         },
     ]
+    for task_id in (4, 5):
+        tasks.append(
+            {
+                "question_id": task_id,
+                "db_id": "shop",
+                "question": "Incomplete or failed generation",
+                "SQL": "SELECT name FROM customers",
+            }
+        )
     base.tasks_path.write_text(json.dumps(tasks), encoding="utf-8")
     manifest = json.loads(base.manifest_path.read_text(encoding="utf-8"))
-    manifest["task_ids"] = ["1", "2", "3"]
+    manifest["task_ids"] = ["1", "2", "3", "4", "5"]
     base.manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
 
     b4 = _b4_hosted(base, tmp_path)
@@ -77,6 +86,8 @@ def test_b6_and_b7_replay_on_a_tiny_database(
         "1": "SELECT name FROM customers ORDER BY name",
         "2": "SELECT missing_column FROM customers",
         "3": "ABSTAIN",
+        "4": "SELECT name FROM customers",
+        "5": "",
     }
     recording = load_recording(b4.recording_path, model_name=b4.model.model_name)
     for task in tasks:
@@ -96,12 +107,17 @@ def test_b6_and_b7_replay_on_a_tiny_database(
             max_output_tokens=b4.model.max_output_tokens,
             reasoning_effort=b4.model.reasoning_effort,
         )
+        response = _completed(outputs[task_id])
+        if task_id == "4":
+            response.status = "incomplete"
+        elif task_id == "5":
+            response.status = "failed"
         save_record(
             recording,
             b4.recording_path,
             task_id=task_id,
             digest=request_sha256(task_id, request),
-            response=_completed(outputs[task_id]),
+            response=response,
         )
 
     first_traces, _summary = run_hosted_smoke(b4, replay_only=True)
@@ -181,9 +197,30 @@ def test_b6_and_b7_replay_on_a_tiny_database(
     decisions = {
         trace.task_id: trace.abstention.decision for trace in abstained if trace.abstention
     }
-    assert decisions == {"1": "query", "2": "enforced_abstention", "3": "model_abstention"}
+    assert decisions == {
+        "1": "query",
+        "2": "enforced_abstention",
+        "3": "model_abstention",
+        "4": "provider_failure",
+        "5": "provider_failure",
+    }
+    for records in [first_traces, repaired, abstained]:
+        assert records[3].failure_label == "provider_incomplete"
+        assert records[4].failure_label == "provider_failed"
+        for item in records[3:]:
+            assert item.validation.status == "unavailable"
+            assert item.execution.status == "rejected"
+            assert item.comparison is None
     assert abstained[1].candidate_sql == "ABSTAIN"
     assert abstention_summary.abstention_accounting is not None
     assert abstention_summary.abstention_accounting.enforced_abstentions == 1
     assert abstention_summary.abstention_accounting.model_abstentions == 1
     assert abstention_summary.abstention_accounting.incremental.requests == 0
+
+    first_traces[0].candidate_sql = "SELECT 1"
+    b4.output_path.write_text(
+        "".join(trace.model_dump_json() + "\n" for trace in first_traces), encoding="utf-8"
+    )
+    for config in (b6, b7):
+        with pytest.raises(ValueError, match="candidate SQL mismatch"):
+            run_hosted_smoke(config, replay_only=True)

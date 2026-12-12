@@ -39,6 +39,7 @@ from schema_safe_bench.models import (
     Catalog,
     ExecutionLimits,
     ExecutionResult,
+    GenerationRecord,
     GenerationRequest,
     GenerationResponse,
     HostedRunConfig,
@@ -134,6 +135,22 @@ def _software_revision() -> str:
     return f"{revision}+dirty" if dirty else revision
 
 
+def _evaluate_candidate(
+    validator: SqlValidator,
+    database: Path,
+    sql: str,
+    generation: GenerationResponse | None,
+    limits: ExecutionLimits,
+) -> tuple[ValidationResult, ExecutionResult]:
+    if generation is not None and generation.status not in {"offline", "completed"}:
+        # A partial response can be syntactically valid SQL. Never run or repair it.
+        return ValidationResult(status="unavailable"), ExecutionResult(
+            status="rejected", error_type=f"provider_{generation.status}"
+        )
+    validation = validator.validate(sql)
+    return validation, execute_read_only(database, validation, limits=limits)
+
+
 def _evaluate_prediction(
     *,
     run_id: str,
@@ -147,8 +164,9 @@ def _evaluate_prediction(
     execution_limits: ExecutionLimits,
 ) -> AuditTrace:
     validator = SqlValidator(catalog)
-    validation = validator.validate(prediction.sql)
-    execution = execute_read_only(database, validation, limits=execution_limits)
+    validation, execution = _evaluate_candidate(
+        validator, database, prediction.sql, prediction.generation, execution_limits
+    )
     reference_validation = validator.validate(task.reference_sql)
     if not reference_validation.accepted:
         raise ValueError(f"Reference SQL failed validation for task {task.task_id!r}")
@@ -160,8 +178,8 @@ def _evaluate_prediction(
     )
     comparison = None
     failure_label = None
-    if prediction.generation and prediction.generation.status not in {"offline", "completed"}:
-        failure_label = f"provider_{prediction.generation.status}"
+    if validation.status == "unavailable":
+        failure_label = execution.error_type
     elif validation.status == "abstain":
         failure_label = "safe_abstention"
     elif validation.status == "invalid":
@@ -345,6 +363,7 @@ def run_hosted_smoke(
             Path,
             Catalog,
             SchemaPack,
+            GenerationRecord,
             GenerationRequest,
             GenerationResponse | None,
             str,
@@ -454,6 +473,47 @@ def run_hosted_smoke(
     return traces, _summarize(config.run_id, config.method_id, traces)
 
 
+def _verify_first_pass(
+    task: BenchmarkTask, first: AuditTrace, record: GenerationRecord, config: HostedRunConfig
+) -> tuple[Path, Catalog, ValidationResult, ExecutionResult]:
+    """Verify B4 identity and candidate outcomes before either reliability policy."""
+    task_id = task.task_id
+    if first.method_id != "B4" or first.request_sha256 != record.request_sha256:
+        raise ValueError(f"B4 provenance mismatch for task {task_id!r}")
+    if first.generation is None or first.schema_pack is None:
+        raise ValueError(f"B4 trace lacks generation provenance for task {task_id!r}")
+    expected_request = build_generation_request(
+        question=task.question,
+        schema_pack=first.schema_pack,
+        model_name=config.model.model_name,
+        temperature=config.model.temperature,
+        max_output_tokens=config.model.max_output_tokens,
+        reasoning_effort=config.model.reasoning_effort,
+    )
+    if request_sha256(task_id, expected_request) != first.request_sha256:
+        raise ValueError(f"B4 request digest drifted for task {task_id!r}")
+    if first.generation.model_dump(exclude={"replayed"}) != record.response.model_dump(
+        exclude={"replayed"}
+    ):
+        raise ValueError(f"B4 response mismatch for task {task_id!r}")
+    if first.candidate_sql != extract_candidate_sql(record.response.raw_output):
+        raise ValueError(f"B4 candidate SQL mismatch for task {task_id!r}")
+    if first.question != task.question or first.db_id != task.db_id:
+        raise ValueError(f"B4 task metadata mismatch for task {task_id!r}")
+    database = find_database(config.databases_root, task.db_id)
+    catalog = extract_catalog(database, db_id=task.db_id)
+    validation, execution = _evaluate_candidate(
+        SqlValidator(catalog), database, first.candidate_sql, first.generation, config.execution
+    )
+    if (
+        validation.status != first.validation.status
+        or execution.status != first.execution.status
+        or execution.error_type != first.execution.error_type
+    ):
+        raise ValueError(f"B4 first-pass safety outcome drifted for task {task_id!r}")
+    return database, catalog, validation, execution
+
+
 def _run_b6_repair_smoke(
     config: HostedRunConfig, *, replay_only: bool
 ) -> tuple[list[AuditTrace], RunSummary]:
@@ -507,30 +567,12 @@ def _run_b6_repair_smoke(
         task = tasks[task_id]
         first = first_by_task[task_id]
         record = first_records[task_id]
-        if first.method_id != "B4" or first.request_sha256 != record.request_sha256:
-            raise ValueError(f"B4 provenance mismatch for task {task_id!r}")
-        if first.generation is None or first.schema_pack is None:
-            raise ValueError(f"B4 trace lacks generation provenance for task {task_id!r}")
-        expected_request = build_generation_request(
-            question=task.question,
-            schema_pack=first.schema_pack,
-            model_name=first_config.model.model_name,
-            temperature=first_config.model.temperature,
-            max_output_tokens=first_config.model.max_output_tokens,
-            reasoning_effort=first_config.model.reasoning_effort,
+        database, catalog, validation, execution = _verify_first_pass(
+            task, first, record, first_config
         )
-        if request_sha256(task_id, expected_request) != first.request_sha256:
-            raise ValueError(f"B4 request digest drifted for task {task_id!r}")
-        if first.generation.model_dump(exclude={"replayed"}) != record.response.model_dump(
-            exclude={"replayed"}
-        ):
-            raise ValueError(f"B4 response mismatch for task {task_id!r}")
-        database = find_database(config.databases_root, task.db_id)
-        catalog = extract_catalog(database, db_id=task.db_id)
-        validator = SqlValidator(catalog)
-        validation = validator.validate(first.candidate_sql)
-        execution = execute_read_only(database, validation, limits=config.execution)
-        cause = _repair_cause(validation, execution)
+        cause = (
+            _repair_cause(validation, execution) if first.generation.status == "completed" else None
+        )
         request = replay = digest = None
         if cause is not None:
             eligible_ids.add(task_id)
@@ -704,40 +746,18 @@ def _run_b7_abstention_smoke(
         task = tasks[task_id]
         first = first_by_task[task_id]
         record = first_records[task_id]
-        if first.method_id != "B4" or first.request_sha256 != record.request_sha256:
-            raise ValueError(f"B4 provenance mismatch for task {task_id!r}")
-        if first.generation is None or first.schema_pack is None:
-            raise ValueError(f"B4 trace lacks generation provenance for task {task_id!r}")
-        expected_request = build_generation_request(
-            question=task.question,
-            schema_pack=first.schema_pack,
-            model_name=first_config.model.model_name,
-            temperature=first_config.model.temperature,
-            max_output_tokens=first_config.model.max_output_tokens,
-            reasoning_effort=first_config.model.reasoning_effort,
+        database, catalog, validation, execution = _verify_first_pass(
+            task, first, record, first_config
         )
-        if request_sha256(task_id, expected_request) != first.request_sha256:
-            raise ValueError(f"B4 request digest drifted for task {task_id!r}")
-        if first.generation.model_dump(exclude={"replayed"}) != record.response.model_dump(
-            exclude={"replayed"}
-        ):
-            raise ValueError(f"B4 response mismatch for task {task_id!r}")
-        database = find_database(config.databases_root, task.db_id)
-        catalog = extract_catalog(database, db_id=task.db_id)
-        validation = SqlValidator(catalog).validate(first.candidate_sql)
-        execution = execute_read_only(database, validation, limits=config.execution)
-        if (
-            validation.status != first.validation.status
-            or execution.status != first.execution.status
-            or execution.error_type != first.execution.error_type
-        ):
-            raise ValueError(f"B4 first-pass safety outcome drifted for task {task_id!r}")
         cause = (
             _abstention_cause(validation, execution)
             if first.generation.status == "completed"
             else None
         )
-        if validation.status == "abstain":
+        if validation.status == "unavailable":
+            decision = "provider_failure"
+            final_sql = first.candidate_sql
+        elif validation.status == "abstain":
             decision = "model_abstention"
             final_sql = first.candidate_sql
             model_abstentions += 1

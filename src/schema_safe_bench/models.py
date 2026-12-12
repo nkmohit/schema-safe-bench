@@ -255,7 +255,7 @@ class ValidationIssue(StrictModel):
 
 
 class ValidationResult(StrictModel):
-    status: Literal["valid", "invalid", "abstain"]
+    status: Literal["valid", "invalid", "abstain", "unavailable"]
     normalized_sql: str | None = None
     issues: list[ValidationIssue] = Field(default_factory=list)
     referenced_tables: list[str] = Field(default_factory=list)
@@ -561,7 +561,7 @@ class AbstentionAudit(StrictModel):
     first_pass_request_sha256: str
     first_pass_candidate_sql: str
     first_pass_generation: GenerationResponse
-    decision: Literal["query", "model_abstention", "enforced_abstention"]
+    decision: Literal["query", "model_abstention", "enforced_abstention", "provider_failure"]
     enforced: bool
     cause: AbstentionCause | None = None
 
