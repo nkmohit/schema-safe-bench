@@ -95,3 +95,25 @@ assert "**2 snapshots · 0 incomplete · 1 lost match**" in summary
 for output in (html, summary, json.dumps(report)):
     assert "tea-shipping" in output and "shipping_cents" not in output
 PY
+
+# Verify a fresh local suite using only the installed CLI.
+schema-safe-bench suite template --output tasks.csv
+cat >> tasks.csv <<'CSV'
+paid,What is the total amount of paid orders?,bag,SELECT SUM(amount) FROM orders WHERE status = 'paid',SELECT SUM(amount) FROM orders
+CSV
+schema-safe-bench suite create --database shop/shop.sqlite --tasks tasks.csv --output evaluation --reviewed
+python - <<'PY'
+import json
+from pathlib import Path
+
+assert json.loads(Path("evaluation/questions.json").read_text()) == {
+    "paid": "What is the total amount of paid orders?"
+}
+for name in ("baseline", "candidate"):
+    sql = json.loads(Path(f"shop/{name}.json").read_text())["paid"]
+    Path(f"evaluation/{name}.json").write_text(json.dumps({"paid": sql}))
+PY
+status=0
+schema-safe-bench check --suite evaluation/suite.yaml --baseline evaluation/baseline.json \
+  --candidate evaluation/candidate.json || status=$?
+test "$status" -eq 1

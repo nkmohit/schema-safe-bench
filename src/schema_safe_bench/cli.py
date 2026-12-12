@@ -43,6 +43,8 @@ from schema_safe_bench.shop import create_shop
 app = typer.Typer(
     no_args_is_help=True, help="Offline regression testing for AI-generated SQL on SQLite."
 )
+suite_app = typer.Typer(no_args_is_help=True, help="Build a local suite from reviewed tasks.")
+app.add_typer(suite_app, name="suite")
 dataset_app = typer.Typer(no_args_is_help=True, help="Inspect and prepare benchmark tasks.")
 catalog_app = typer.Typer(no_args_is_help=True, help="Extract database schema catalogs.")
 run_app = typer.Typer(no_args_is_help=True, help="Run versioned evaluations.")
@@ -244,6 +246,57 @@ def studio(
             raise CheckError("Supply --suite, --baseline and --candidate together.")
         else:
             serve(suite, baseline, candidate, demo=False, open_browser=not no_open)
+
+
+@suite_app.command("template")
+def suite_template(
+    output: Annotated[Path, typer.Option(dir_okay=False, help="New UTF-8 task CSV.")] = Path(
+        "tasks.csv"
+    ),
+) -> None:
+    """Start a task CSV with the required header."""
+    from schema_safe_bench.builder import write_template
+
+    with _check_errors():
+        write_template(output)
+    typer.echo(
+        f"Wrote {output}. Add one row per task, then run schema-safe-bench suite create --help."
+    )
+
+
+@suite_app.command("create")
+def suite_create(
+    database: Annotated[
+        Path, typer.Option(exists=True, dir_okay=False, help="Static SQLite test database to copy.")
+    ],
+    tasks: Annotated[Path, typer.Option(exists=True, dir_okay=False, help="Reviewed task CSV.")],
+    output: Annotated[Path, typer.Option(file_okay=False, help="New private suite directory.")],
+    suite_id: Annotated[str, typer.Option(help="Public identifier for this suite.")] = "local",
+    reviewed: Annotated[
+        bool,
+        typer.Option(
+            "--reviewed",
+            help="I reviewed all cases and approve copying this test database.",
+        ),
+    ] = False,
+) -> None:
+    """Copy a test snapshot and verify that every counterexample gives a different answer."""
+    from schema_safe_bench.builder import build_suite
+
+    with _check_errors():
+        if not reviewed:
+            raise CheckError(
+                "Review the references and counterexamples, then use --reviewed to "
+                "approve the database copy."
+            )
+        count = build_suite(database, tasks, output, suite_id)
+    typer.echo(
+        f"Verified {count} {'case' if count == 1 else 'cases'}. Created {output / 'suite.yaml'}."
+    )
+    typer.echo(
+        f"Generate both sets of predictions from {output / 'questions.json'}. "
+        "Keep the suite and database private."
+    )
 
 
 @app.command()
