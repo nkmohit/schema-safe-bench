@@ -1,0 +1,11 @@
+format_version: "1"
+suite_id: retail
+database: orders.sqlite
+tasks:
+  - task_id: tea-shipping
+    question: How many cents in shipping fees did we collect on orders containing TEA?
+    reference_sql: |
+      SELECT SUM(shipping_cents)
+      FROM orders
+      WHERE id IN (SELECT order_id FROM lines WHERE sku = 'TEA')
+    policy: bag
