@@ -1,6 +1,7 @@
 """Defense-in-depth SQLite execution for validated queries."""
 
 import sqlite3
+from math import gcd
 from pathlib import Path
 from time import perf_counter
 
@@ -57,13 +58,17 @@ def execute_read_only(
         )
 
     active_limits = limits or ExecutionLimits()
-    callbacks_allowed = max(1, active_limits.vm_step_budget // active_limits.progress_interval)
+    # Schedule a callback at the budget boundary even when the requested
+    # interval exceeds the budget or leaves a remainder.
+    budget = active_limits.vm_step_budget
+    interval = gcd(budget, min(budget, active_limits.progress_interval))
+    callback_limit = budget // interval
     callbacks = 0
 
     def progress() -> int:
         nonlocal callbacks
         callbacks += 1
-        return int(callbacks > callbacks_allowed)
+        return int(callbacks >= callback_limit)
 
     def authorize(
         action: int,
@@ -90,7 +95,7 @@ def execute_read_only(
         )
         connection.execute("PRAGMA query_only = ON")
         connection.set_authorizer(authorize)
-        connection.set_progress_handler(progress, active_limits.progress_interval)
+        connection.set_progress_handler(progress, interval)
         cursor = connection.execute(validation.normalized_sql)
         rows = cursor.fetchmany(active_limits.row_limit + 1)
         truncated = len(rows) > active_limits.row_limit
