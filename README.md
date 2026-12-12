@@ -45,8 +45,9 @@ private and press Ctrl+C in the terminal to stop it. [Use your own suite](docs/s
 3. [Capture predictions](docs/prediction-capture.md) from two versions of your
    application using the exported questions. Compare them in Studio or CI.
 
-The [paid orders walkthrough](docs/build-a-suite.md#try-a-paid-orders-case)
-uses synthetic data and a small Python application. No model key is needed.
+[Download the paid orders starter](https://github.com/nkmohit/schema-safe-bench/releases/download/v0.5.0/paid-orders.zip)
+for a synthetic Python application, reviewed task CSV and [walkthrough](examples/paid-orders/README.md).
+No model key is needed.
 
 ### Use a coding agent
 

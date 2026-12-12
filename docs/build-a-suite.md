@@ -18,8 +18,11 @@ uv pip install https://github.com/nkmohit/schema-safe-bench/releases/download/v0
 
 ## Try a paid orders case
 
-Keep `tasks.csv`
-outside version control. It contains trusted SQL and sits outside the generated
+[Download the starter](https://github.com/nkmohit/schema-safe-bench/releases/download/v0.5.0/paid-orders.zip)
+and use its README to skip copying the CSV and Python code. To follow the
+manual steps below, start with a fresh directory.
+
+Keep `tasks.csv` outside version control. It contains trusted SQL and sits outside the generated
 directory's ignore rules. Use a local filesystem that supports hard links.
 
 For a source checkout, [run the CLI with uv](../README.md#run-from-source).
@@ -49,7 +52,7 @@ schema-safe-bench suite create --database shop/shop.sqlite \
 
 The builder runs the reference twice to check reproducibility. The wrong query
 must run successfully and produce a different result under the selected policy.
-If every order were paid, this fixture could miss the missing filter and setup
+If every order were paid, the fixture would hide the missing filter and setup
 would stop with exit 2. A deliberate difference proves the fixture separates
 these queries. You still need to verify the expected answer yourself.
 
