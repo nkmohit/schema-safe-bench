@@ -8,13 +8,13 @@
 of saved SQL predictions against trusted reference queries on a local SQLite fixture.
 See which answers broke, even when the overall score stayed flat.
 
-[Studio](docs/studio.md) · [Agent skill](docs/agent-skill.md) · [Releases](https://github.com/nkmohit/schema-safe-bench/releases) · [Write a suite](docs/local-suites.md) · [Use in CI](docs/local-suites.md#use-in-ci) ·
+[Studio](docs/studio.md) · [Agent skill](docs/agent-skill.md) · [Releases](https://github.com/nkmohit/schema-safe-bench/releases) · [Build a suite](docs/build-a-suite.md) · [Use in CI](docs/local-suites.md#use-in-ci) ·
 [Python API](docs/local-suites.md#python-api) · [Research](#bird-mini-dev-research) ·
 [Contribute](CONTRIBUTING.md)
 
 ## Try it
 
-[Download the interactive Studio preview](https://github.com/nkmohit/schema-safe-bench/releases/download/v0.4.0/studio.html)
+[Download the interactive Studio preview](https://github.com/nkmohit/schema-safe-bench/releases/download/v0.5.0/studio.html)
 and open it in your browser. Select **paid**, then **Preview revenue fix**.
 This standalone page uses recorded results. You can also open a saved JSON report.
 
@@ -27,7 +27,7 @@ commands in the same terminal. The first run downloads the release and its
 dependencies. The checks use local data and need no API key.
 
 ```bash
-wheel=https://github.com/nkmohit/schema-safe-bench/releases/download/v0.4.0/schema_safe_bench-0.4.0-py3-none-any.whl
+wheel=https://github.com/nkmohit/schema-safe-bench/releases/download/v0.5.0/schema_safe_bench-0.5.0-py3-none-any.whl
 uvx --python 3.12 --from "$wheel" schema-safe-bench studio
 ```
 
@@ -35,9 +35,23 @@ Choose **Use baseline** on the paid task, then **Run checks**. The candidate
 goes from 3/5 to 4/5. Studio uses a private loopback session. Keep its URL
 private and press Ctrl+C in the terminal to stop it. [Use your own suite](docs/studio.md#work-on-your-own-predictions).
 
+### Check your application
+
+1. [Open the task worksheet](https://github.com/nkmohit/schema-safe-bench/releases/download/v0.5.0/task-worksheet.html)
+   in a browser. Pair a trusted answer with a plausible mistake, such as a
+   missing filter. Export the reviewed cases as a private CSV.
+2. [Build a suite](docs/build-a-suite.md) from that CSV and a static SQLite
+   test snapshot. Setup stops if the wrong query still gives the right answer.
+3. [Capture predictions](docs/prediction-capture.md) from two versions of your
+   application using the exported questions. Compare them in Studio or CI.
+
+[Download the paid orders starter](https://github.com/nkmohit/schema-safe-bench/releases/download/v0.5.0/paid-orders.zip)
+for a synthetic Python application, reviewed task CSV and [walkthrough](examples/paid-orders/README.md).
+No model key is needed.
+
 ### Use a coding agent
 
-[Download the SQL Regression Check skill](https://github.com/nkmohit/schema-safe-bench/releases/download/v0.4.0/sql-regression-check.zip)
+[Download the SQL Regression Check skill](https://github.com/nkmohit/schema-safe-bench/releases/download/v0.5.0/sql-regression-check.zip)
 and follow the [project installation guide](docs/agent-skill.md). Try this prompt
 with an agent that has access to your approved local test files.
 
@@ -51,7 +65,7 @@ uvx --python 3.12 --from "$wheel" schema-safe-bench demo --html shop.html
 ```
 
 Open `shop.html` in a browser. Use a fresh report path for each run.
-You can also [download the sample HTML report](https://github.com/nkmohit/schema-safe-bench/releases/download/v0.4.0/shop.html)
+You can also [download the sample HTML report](https://github.com/nkmohit/schema-safe-bench/releases/download/v0.5.0/shop.html)
 and explore it offline without installing Python.
 
 In this synthetic shop, **both versions score 3/5**. The candidate fixes refund
@@ -111,8 +125,8 @@ From the checkout root, replace `uvx --python 3.12 --from "$wheel"` with
 
 In the [retail example](examples/retail/README.md), a join totals shipping correctly
 until an order has two lines for the same product. Test the same predictions on
-both synthetic fixtures to see a hidden 50% overcount. [Open the saved comparison](https://github.com/nkmohit/schema-safe-bench/releases/download/v0.4.0/retail.html)
-or [download the Markdown job summary](https://github.com/nkmohit/schema-safe-bench/releases/download/v0.4.0/retail.md).
+both synthetic fixtures to see a hidden 50% overcount. [Open the saved comparison](https://github.com/nkmohit/schema-safe-bench/releases/download/v0.5.0/retail.html)
+or [download the Markdown job summary](https://github.com/nkmohit/schema-safe-bench/releases/download/v0.5.0/retail.md).
 
 Use the same `$wheel` as above and fresh output paths.
 

@@ -6,6 +6,13 @@ The [shop](studio.md), [retail](../examples/retail/README.md) and
 [recorded BIRD replay](smoke-audit.md) exercise the checker. A developer must
 confirm a real catch in their own work for the milestone to count.
 
+## Available in 0.5.0
+
+The [suite builder](build-a-suite.md) tests whether the supplied data
+distinguishes a plausible wrong query. A [Python application example](prediction-capture.md)
+captures before and after predictions without providing reference SQL to
+the generator. The worksheet and Studio browser flows now run in CI.
+
 ## Available in 0.4.0
 
 [Named snapshots](snapshots.md) expose the retail overcount in a single run,
@@ -16,10 +23,8 @@ show how many baseline answers are protected and warn when none matched.
 
 | Priority | Problem | Proposed change and evidence of success |
 |---|---|---|
-| 1 | Preparing the first suite requires hand-written YAML. | Generate a starter from a developer-approved test database or a small local CSV. Require a reviewed reference and a counterexample before activating each task. Never infer correctness from the candidate. |
-| 2 | New users may lack prediction exports. | Provide a small example application that saves predictions before and after a prompt change. Test the workflow in a separate project with no checkout of this repository. |
-| 3 | Some teams need a minimum number of protected answers. | Test an opt-in baseline coverage gate with users. Preserve the default exit codes and version 1 reports. |
-| 4 | SQL behavior varies between engines. | Evaluate a second local engine only after a user shares a concrete use case. Require dialect-specific validation, time limits, comparison tests and fixture isolation first. |
+| 1 | Some teams need a minimum number of protected answers. | Test an opt-in baseline coverage gate with users. Preserve the default exit codes and version 1 reports. |
+| 2 | SQL behavior varies between engines. | Evaluate a second local engine only after a user shares a concrete use case. Require dialect-specific validation, time limits, comparison tests and fixture isolation first. |
 
 ## Evidence to collect
 

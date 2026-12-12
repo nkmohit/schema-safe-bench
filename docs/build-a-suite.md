@@ -5,13 +5,27 @@ verify independently. This workflow needs SchemaSafeBench 0.5.0 or a checkout
 with `suite create`. It creates an ordinary [version 1 suite](local-suites.md).
 There is no model call.
 
+## Install the CLI and Python helper
+
+In a fresh private directory, install both from the release wheel with
+[uv](https://docs.astral.sh/uv/). Run the examples in the same Bash session.
+
+```bash
+uv venv --python 3.12
+source .venv/bin/activate
+uv pip install https://github.com/nkmohit/schema-safe-bench/releases/download/v0.5.0/schema_safe_bench-0.5.0-py3-none-any.whl
+```
+
 ## Try a paid orders case
 
-Start in an empty private directory with the CLI installed. Keep `tasks.csv`
-outside version control. It contains trusted SQL and sits outside the generated
+[Download the starter](https://github.com/nkmohit/schema-safe-bench/releases/download/v0.5.0/paid-orders.zip)
+and use its README to skip copying the CSV and Python code. To follow the
+manual steps below, start with a fresh directory.
+
+Keep `tasks.csv` outside version control. It contains trusted SQL and sits outside the generated
 directory's ignore rules. Use a local filesystem that supports hard links.
 
-If you're using a source checkout, prefix each CLI command with `uv run --locked`.
+For a source checkout, [run the CLI with uv](../README.md#run-from-source).
 
 ```bash
 schema-safe-bench init --example shop
@@ -38,9 +52,24 @@ schema-safe-bench suite create --database shop/shop.sqlite \
 
 The builder runs the reference twice to check reproducibility. The wrong query
 must run successfully and produce a different result under the selected policy.
-If every order were paid, this fixture could miss the missing filter and setup
+If every order were paid, the fixture would hide the missing filter and setup
 would stop with exit 2. A deliberate difference proves the fixture separates
 these queries. You still need to verify the expected answer yourself.
+
+Continue to [capture a before and after prediction](prediction-capture.md)
+with a working example application. The expected check exits 1.
+
+## Create cases in a browser
+
+[Download the task worksheet](https://github.com/nkmohit/schema-safe-bench/releases/download/v0.5.0/task-worksheet.html)
+and open it locally as an alternative to editing the CSV. Choose **Load example**
+to reproduce the paid orders case above. Use **Add task** for your own questions.
+Review each pair and select **Export CSV**. Save the download as `tasks.csv` in
+your private working directory, skipping the template command.
+
+The worksheet stores edits in memory. Closing or reloading the tab discards
+them. It never opens your database. Only the CLI verifies that the queries
+give different results. Pass the actual database path to `--database`.
 
 ## Use your own snapshot
 
