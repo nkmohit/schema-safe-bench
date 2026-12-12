@@ -8,11 +8,21 @@
 of saved SQL predictions against trusted reference queries on a local SQLite fixture.
 See which answers broke, even when the overall score stayed flat.
 
-[Write a suite](docs/local-suites.md) · [Use in CI](docs/local-suites.md#use-in-ci) ·
+[Releases](https://github.com/nkmohit/schema-safe-bench/releases) · [Write a suite](docs/local-suites.md) · [Use in CI](docs/local-suites.md#use-in-ci) ·
 [Python API](docs/local-suites.md#python-api) · [Research](#bird-mini-dev-research) ·
 [Contribute](CONTRIBUTING.md)
 
 ## Try it
+
+Run the published wheel directly with [uv](https://docs.astral.sh/uv/) in an empty directory.
+
+```bash
+uvx --python 3.12 --from https://github.com/nkmohit/schema-safe-bench/releases/download/v0.2.0/schema_safe_bench-0.2.0-py3-none-any.whl schema-safe-bench demo --html shop.html
+```
+
+Open `shop.html` to explore the result. Use a new report path for each run.
+
+### Run from source
 
 Use Python 3.12 and [uv](https://docs.astral.sh/uv/). After installation, the demo
 and local checks run offline without model credentials or benchmark downloads.
