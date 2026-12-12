@@ -18,7 +18,10 @@ Only a developer's own report counts. Never claim adoption from a fixture or age
 4. Require green checks for the current revision. Integrate one PR at a time on current
    main. Revalidate after changes. Do not bypass failed checks or overwrite other work.
 
-## Every change
+For external PRs, inspect the diff and hosted checks without executing contributor
+code. Reproduce on trusted code using synthetic data.
+
+## Every trusted local change
 
 - Use Python 3.12 and `uv sync --locked --dev`. Run `uv run --locked ruff check .`,
   `uv run --locked ruff format --check .` and `uv run --locked pytest -q -rs`.
