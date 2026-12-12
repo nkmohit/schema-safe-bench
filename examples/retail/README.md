@@ -21,6 +21,7 @@ Use Bash from the repository root with Python 3.12 and uv. The example builds
 two synthetic SQLite databases locally. It needs no model or benchmark download.
 
 ```bash
+(
 set -e
 uv sync --locked --dev
 example=examples/retail
@@ -35,6 +36,7 @@ for snapshot in single split; do
     --json "$work/$snapshot.json" \
     --html "$work/$snapshot.html"
 done
+)
 ```
 
 **The second check intentionally fails.** The shell exits with status 1 and
