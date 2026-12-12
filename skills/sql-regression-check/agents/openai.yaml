@@ -1,0 +1,4 @@
+interface:
+  display_name: "SchemaSafeBench SQL Regression Check"
+  short_description: "Find lost matches in saved SQLite predictions"
+  default_prompt: "Use $sql-regression-check to compare our saved SQLite predictions and explain any lost matches."
