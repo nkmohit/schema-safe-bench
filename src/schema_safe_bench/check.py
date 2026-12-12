@@ -50,7 +50,7 @@ def _load_suite(path: Path) -> tuple[Suite, Path]:
         payload = yaml.load(path.read_text(encoding="utf-8"), Loader=_SuiteLoader)
     except CheckError:
         raise
-    except (yaml.YAMLError, ValueError, OverflowError):
+    except (yaml.YAMLError, ValueError, OverflowError, RecursionError, LookupError, AttributeError):
         raise CheckError("Invalid suite YAML") from None
     try:
         suite = Suite.model_validate(payload)
@@ -87,7 +87,9 @@ def _predictions(path: Path, ids: set[str], label: str) -> dict[str, str]:
 
     try:
         data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique)
-    except json.JSONDecodeError:
+    except CheckError:
+        raise
+    except (ValueError, RecursionError):
         raise CheckError(f"Invalid {label} JSON") from None
     if not isinstance(data, dict):
         raise CheckError(f"Expected {label} JSON object mapping task IDs to SQL strings")

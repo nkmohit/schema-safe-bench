@@ -388,3 +388,92 @@ def test_research_validation_retains_historical_rejections(shop):
     assert not validator.validate(
         "WITH t(v) AS (SELECT amount FROM orders) SELECT SUM(v) FROM t"
     ).accepted
+
+
+@pytest.mark.parametrize(
+    ("query", "expected"),
+    [
+        (
+            "SELECT p.amount FROM orders p WHERE p.status='paid' "
+            "UNION ALL SELECT p.credit FROM refunds p WHERE p.credit < 0",
+            "match",
+        ),
+        (
+            "SELECT p.amount FROM orders p WHERE p.status='paid' "
+            "AND EXISTS (SELECT 1 FROM refunds p WHERE p.credit > 0)",
+            "match",
+        ),
+        (
+            "SELECT p.amount FROM orders p WHERE p.status='paid' "
+            "UNION ALL SELECT p.credit FROM refunds p WHERE p.credit < 0 ORDER BY p.amount",
+            "match",
+        ),
+        (
+            "SELECT p.amount FROM orders p WHERE p.status='paid' AND EXISTS ("
+            "SELECT 1 FROM refunds r WHERE r.credit > p.amount) "
+            "UNION ALL SELECT p.credit FROM refunds p WHERE p.credit < 0",
+            "match",
+        ),
+        (
+            "SELECT p.amount FROM orders p WHERE EXISTS ("
+            "SELECT 1 FROM refunds p WHERE p.status='paid')",
+            "match",
+        ),
+        (
+            "SELECT p.amount FROM orders p WHERE EXISTS ("
+            "SELECT 1 FROM refunds p WHERE p.missing='paid')",
+            "invalid",
+        ),
+        (
+            "SELECT p.credit FROM orders p UNION ALL SELECT p.credit FROM refunds p",
+            "invalid",
+        ),
+        (
+            "SELECT p.credit FROM orders p WHERE EXISTS (SELECT 1 FROM refunds p)",
+            "invalid",
+        ),
+    ],
+)
+def test_local_alias_resolution_follows_select_scope(shop, query, expected):
+    with closing(sqlite3.connect(shop / "shop.sqlite")) as db:
+        db.executescript("CREATE TABLE refunds(credit INTEGER); INSERT INTO refunds VALUES(90);")
+    path = shop / "suite.yaml"
+    suite = yaml.safe_load(path.read_text())
+    suite["tasks"][0]["reference_sql"] = "SELECT amount FROM orders WHERE status='paid'"
+    path.write_text(yaml.safe_dump(suite))
+    _change_json(shop / "baseline.json", paid=query)
+    result = _check(shop)
+    assert result.exit_code == (1 if expected == "match" else 0)
+    assert f"paid (bag)  {expected} -> different" in result.output
+    if expected == "match":
+        assert "Regressions: paid" in result.output
+        assert not SqlValidator(extract_catalog(shop / "shop.sqlite")).validate(query).accepted
+
+
+@pytest.mark.parametrize(
+    ("filename", "contents", "diagnostic"),
+    [
+        ("suite.yaml", "tasks: " + "[" * 2000 + "SECRET" + "]" * 2000, "Invalid suite YAML"),
+        ("candidate.json", '{"SECRET":' + "9" * 5000 + "}", "Invalid candidate JSON"),
+        ("baseline.json", "[" * 5000 + '"SECRET"' + "]" * 5000, "baseline JSON"),
+        ("baseline.json", '{"SECRET":"a","SECRET":"b"}', "Duplicate task ID in baseline"),
+    ],
+    ids=["yaml-depth", "large-number", "json-depth", "duplicate-id"],
+)
+def test_malformed_inputs_report_redacted_input_error(shop, filename, contents, diagnostic):
+    (shop / filename).write_text(contents)
+    output = shop / "result.json"
+    result = _check(shop, "--json", str(output))
+    assert result.exit_code == 2
+    assert diagnostic in result.output
+    assert "SECRET" not in result.output
+    assert not output.exists()
+
+
+@pytest.mark.parametrize("value", ["!!bool SECRET", "!!timestamp SECRET", '!!int ""', '!!float ""'])
+def test_invalid_tagged_values_are_redacted(shop, value):
+    (shop / "suite.yaml").write_text(f"suite_id: {value}")
+    result = _check(shop)
+    assert result.exit_code == 2
+    assert "Invalid suite YAML" in result.output
+    assert "SECRET" not in result.output
