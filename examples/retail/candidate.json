@@ -1,0 +1,3 @@
+{
+  "tea-shipping": "SELECT SUM(o.shipping_cents) FROM orders o JOIN lines l ON o.id = l.order_id WHERE l.sku = 'TEA'"
+}
